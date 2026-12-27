@@ -5,10 +5,40 @@ import json
 import math
 import os
 import tempfile
+from email import policy
+from email.errors import HeaderParseError, ObsoleteHeaderDefect
 from pathlib import Path
 
 
-def vector(counts, sender=""):
+def mailbox(header):
+    """Extract one unambiguous mailbox, never just the first address in a list."""
+    if header is None or len(header.addresses) != 1 or len(header.groups) != 1:
+        return ""
+    # Dots in common display names such as "Dr. Smith" are obsolete but unambiguous.
+    if any(not isinstance(d, ObsoleteHeaderDefect) for d in header.defects):
+        return ""
+    address = header.addresses[0]
+    if header.groups[0].display_name is not None or not address.username or not address.domain:
+        return ""
+    return address.addr_spec
+
+
+def sender_identity(sender):
+    """Unify display names with bare addresses. Keep opaque IDs distinct."""
+    raw = sender.strip()
+    if "@" in raw and len(raw) <= 2048 and raw.isprintable() and any(c in raw for c in "<>("):
+        try:
+            raw = mailbox(policy.default.header_factory("From", raw)) or raw
+        except (HeaderParseError, ValueError, IndexError, RecursionError):
+            pass
+    return raw.casefold()
+
+
+def _sender_key(identity):
+    return hashlib.blake2b(("sender:" + identity).encode(), digest_size=12).hexdigest()
+
+
+def vector(counts, sender="", *, legacy_weights=None):
     weights = {}
     for term, count in counts.items():
         key = hashlib.blake2b(term.encode(), digest_size=12).hexdigest()
@@ -16,9 +46,13 @@ def vector(counts, sender=""):
     norm = math.sqrt(sum(w * w for w in weights.values()))
     if sender.strip():
         # Keep sender weight independent of message length.
-        key = hashlib.blake2b(
-            ("sender:" + sender.strip().casefold()).encode(), digest_size=12
-        ).hexdigest()
+        identity = sender_identity(sender)
+        key = _sender_key(identity)
+        # Older profiles can only identify a display name when it is supplied again.
+        if legacy_weights and key not in legacy_weights and identity != sender.strip().casefold():
+            old = _sender_key(sender.strip().casefold())
+            if old in legacy_weights:
+                key = old
         weights[key] = norm or 1.0
         norm = math.hypot(norm, weights[key])
     return {key: w / norm for key, w in weights.items()}

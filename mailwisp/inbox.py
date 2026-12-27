@@ -9,10 +9,10 @@ import ssl
 from dataclasses import dataclass
 from email import policy
 from email.parser import BytesHeaderParser
-from email.utils import parseaddr
 from pathlib import Path
 
 from .eml import read_eml
+from .profile import mailbox, sender_identity
 
 GMAIL = "imap.gmail.com"
 MAX_POOL = 500
@@ -45,7 +45,10 @@ class Message:
 def _headers(raw):
     msg = BytesHeaderParser(policy=policy.default).parsebytes(raw)
     subject = str(msg.get("Subject", ""))[:512]
-    sender = parseaddr(str(msg.get("From", "")))[1][:320]
+    origins = msg.get_all("From", [])
+    sender = mailbox(origins[0]) if len(origins) == 1 else ""
+    if len(sender) > 320:
+        sender = ""
     return subject, sender, str(msg.get("Message-ID", "")).strip()
 
 
@@ -126,7 +129,7 @@ def varied(messages, seen):
         if item.identity in ids:
             continue
         ids.add(item.identity)
-        sender = item.sender.casefold()
+        sender = sender_identity(item.sender)
         subject = re.sub(r"\d+", " ", item.subject.casefold()).strip()
         if subject and subject in subjects:
             repeats.append(item)

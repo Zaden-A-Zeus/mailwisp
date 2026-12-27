@@ -63,14 +63,16 @@ def messages(stream):
         if line.strip():
             try:
                 row = json.loads(line)
-                if not isinstance(row, dict) or not ("subject" in row or "body" in row):
+                if not isinstance(row, dict) or not row:
                     raise ValueError
                 fields = row.get("subject", ""), row.get("body", ""), row.get("sender", "")
                 if not all(isinstance(field, str) for field in fields):
                     raise ValueError
+                if "subject" not in row and "body" not in row and not fields[2].strip():
+                    raise ValueError
             except ValueError:
                 raise ValueError(
-                    f"Line {number} needs a JSON object with subject or body strings"
+                    f"Line {number} needs a JSON object with a subject, body or sender string"
                 ) from None
             yield fields
 

@@ -25,10 +25,10 @@ Setup saves each choice in `~/.mailwisp/profile.json` unless you choose practice
 
 ## Use it in Python
 
-Install the wheel from the [0.3 release](https://github.com/Zaden-A-Zeus/mailwisp/releases/tag/v0.3.0) in a virtual environment.
+Install the wheel from the [0.3.1 release](https://github.com/Zaden-A-Zeus/mailwisp/releases/tag/v0.3.1) in a virtual environment.
 
 ```sh
-python -m pip install https://github.com/Zaden-A-Zeus/mailwisp/releases/download/v0.3.0/mailwisp-0.3.0-py3-none-any.whl
+python -m pip install https://github.com/Zaden-A-Zeus/mailwisp/releases/download/v0.3.1/mailwisp-0.3.1-py3-none-any.whl
 ```
 
 ```python
@@ -58,7 +58,7 @@ mailwisp --eml message.eml --profile studio.json --learn "Studio expenses"
 mailwisp --profile studio.json < messages.jsonl > suggestions.jsonl
 ```
 
-For JSON Lines, give each line a `subject`, a `body` or both. Add a `sender` address to use sender-specific corrections. The CLI prints one result per non-empty input line. A malformed line stops the stream with a nonzero exit code. The `--learn` option accepts one message at a time.
+For JSON Lines, give each line a `subject`, `body` or `sender`. Mailwisp recognises `Team <team@example.test>` and `team@example.test` as the same mailbox. A sender alone can match a personal correction and always gets a review flag. The CLI prints one result per non-empty input line. A malformed line stops the stream with a nonzero exit code. The `--learn` option accepts one message at a time.
 
 ```json
 {"subject":"Invoice due","body":"The outstanding balance on invoice 182 is $74.50. Please pay by Friday."}

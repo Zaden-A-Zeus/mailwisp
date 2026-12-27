@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 
 from .core import Sorter, features, message
 from .inbox import Message, fingerprint
-from .profile import valid_label
+from .profile import sender_identity, valid_label
 from .setup import GOAL
 
 
@@ -16,9 +16,7 @@ def _example(row, number):
         raise ValueError(f"Row {number} needs a message object with string fields.")
     folder = row.get("folder")
     key = row.get("id", "").strip()
-    item = Message(
-        key, row.get("subject", ""), row.get("sender", "").strip().casefold(), row.get("body", "")
-    )
+    item = Message(key, row.get("subject", ""), row.get("sender", "").strip(), row.get("body", ""))
     if not valid_label(folder) or not key:
         raise ValueError(f"Row {number} needs a stable id and a folder.")
     if not item.sender and not next(features(message(item.subject, item.body)), None):
@@ -57,7 +55,7 @@ def evaluate(rows, train_count=GOAL):
         if duplicate:
             counts["skipped"] += 1
             continue
-        sender = fingerprint("sender", item.sender) if item.sender else None
+        sender = fingerprint("sender", sender_identity(item.sender)) if item.sender else None
         if counts["trained"] < train_count:
             item.teach(model, folder)
             folders[folder] += 1

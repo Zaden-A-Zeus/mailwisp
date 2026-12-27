@@ -75,7 +75,11 @@ class Sorter:
         merged = self._initial(scores)
         hits = 0
         if self.profile.weights:
-            x = vector(Counter(features(message(subject, body))), sender)
+            x = vector(
+                Counter(features(message(subject, body))),
+                sender,
+                legacy_weights=self.profile.weights,
+            )
             hits = self.profile.apply(x, merged)
         if not hits and (not known or self.profile.folders):
             return {"folder": None, "review": True, "margin": 0.0}
