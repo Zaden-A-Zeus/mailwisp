@@ -6,7 +6,9 @@ import sys
 from pathlib import Path
 
 from .core import Sorter
-from .eml import read_eml
+from .inbox import exported, from_directory
+from .setup import Session, agent
+from .tui import launch
 
 DEMO = (
     (
@@ -62,7 +64,7 @@ def messages(stream):
                 row = json.loads(line)
                 if not isinstance(row, dict) or not ("subject" in row or "body" in row):
                     raise ValueError
-                fields = row.get("subject", ""), row.get("body", "")
+                fields = row.get("subject", ""), row.get("body", ""), row.get("sender", "")
                 if not all(isinstance(field, str) for field in fields):
                     raise ValueError
             except ValueError:
@@ -90,14 +92,54 @@ def main(argv=None):
         "--interactive", action="store_true", help="Enter messages and optionally teach a profile"
     )
     mode.add_argument("--eml", type=Path, help="Read a local email export (plain text only)")
+    mode.add_argument(
+        "--setup", action="store_true", help="Guide me through 50 examples (default in a terminal)"
+    )
+    mode.add_argument(
+        "--preview", action="store_true", help="Preview ten messages without learning"
+    )
+    mode.add_argument(
+        "--agent", action="store_true", help="JSON Lines onboarding API, requires --profile"
+    )
+    parser.add_argument(
+        "--eml-dir", type=Path, help="Use this export directory for setup or preview"
+    )
     args = parser.parse_args(argv)
-    if args.learn is not None and (not args.profile or args.demo or args.interactive):
+    guided = (
+        args.setup
+        or args.preview
+        or (
+            sys.stdin.isatty()
+            and sys.stdout.isatty()
+            and not (
+                args.agent or args.demo or args.interactive or args.eml or args.learn is not None
+            )
+        )
+    )
+    if args.eml_dir and not guided:
+        parser.error("--eml-dir requires --setup or --preview")
+    if args.agent and not args.profile:
+        parser.error("Choose a private --profile path for agent mode")
+    if args.profile:
+        args.profile = args.profile.expanduser()
+    if args.learn is not None and (
+        not args.profile or args.demo or args.interactive or guided or args.agent
+    ):
         parser.error("--learn requires --profile and either --eml or one JSON message")
     try:
+        if guided:
+            items = from_directory(args.eml_dir) if args.eml_dir else None
+            return launch(args.profile, args.model, items=items, preview_only=args.preview)
         profile = args.profile if args.profile and args.profile.exists() else None
-        if args.profile and not profile and not (args.interactive or args.learn is not None):
+        if (
+            args.profile
+            and not profile
+            and not (args.interactive or args.agent or args.learn is not None)
+        ):
             parser.error("Profile not found. Use --interactive or --learn to create one.")
         model = Sorter(args.model, profile=profile)
+        if args.agent:
+            return agent(Session(model, args.profile))
         if args.demo:
             for subject, body in DEMO:
                 print(subject, "->", end=" ")
@@ -105,16 +147,20 @@ def main(argv=None):
         elif args.interactive:
             interactive(model, args.profile)
         else:
-            rows = iter([read_eml(args.eml)]) if args.eml else messages(sys.stdin)
+            if args.eml:
+                item = exported(args.eml)
+                rows = iter([(item.subject, item.body, item.sender)])
+            else:
+                rows = messages(sys.stdin)
             if args.learn is not None:
                 row = next(rows, None)
                 if row is None or next(rows, None) is not None:
                     parser.error("--learn requires exactly one message")
-                model.learn(*row, args.learn)
+                model.learn(row[0], row[1], args.learn, sender=row[2])
                 model.save_profile(args.profile)
                 rows = iter([row])
-            for subject, body in rows:
-                print(json.dumps(model.predict(subject, body)), flush=True)
+            for subject, body, sender in rows:
+                print(json.dumps(model.predict(subject, body, sender=sender)), flush=True)
     except (OSError, ValueError, KeyError, LookupError, EOFError) as exc:
         parser.error(str(exc))
     return 0

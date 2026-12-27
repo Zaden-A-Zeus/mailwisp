@@ -52,11 +52,16 @@ class Sorter:
         scale = math.sqrt(length) or 1.0
         return [s / scale + b for s, b in zip(scores, self.bias)], known_words
 
-    def learn(self, subject, body, folder):
+    def _initial(self, scores):
+        if self.profile.folders:
+            return dict.fromkeys(self.profile.folders, 0.0)
+        return dict(zip(self.labels, scores))
+
+    def learn(self, subject, body, folder, *, sender=""):
         """Apply one labelled example in memory. Use save_profile to persist it."""
         scores, _ = self.scores(subject, body)
-        merged = dict(zip(self.labels, scores))
-        x = vector(Counter(features(message(subject, body))))
+        merged = self._initial(scores)
+        x = vector(Counter(features(message(subject, body))), sender)
         self.profile.apply(x, merged)
         self.profile.update(x, merged, folder)
 
@@ -64,15 +69,15 @@ class Sorter:
         """Atomically save local weights and folder names to a private file."""
         self.profile.save(path)
 
-    def predict(self, subject="", body=""):
+    def predict(self, subject="", body="", *, sender=""):
         """Return the best folder, review flag and score gap. No disk or network I/O."""
         scores, known = self.scores(subject, body)
-        merged = dict(zip(self.labels, scores))
+        merged = self._initial(scores)
         hits = 0
         if self.profile.weights:
-            x = vector(Counter(features(message(subject, body))))
+            x = vector(Counter(features(message(subject, body))), sender)
             hits = self.profile.apply(x, merged)
-        if not known and not hits:
+        if not hits and (not known or self.profile.folders):
             return {"folder": None, "review": True, "margin": 0.0}
         label, second = sorted(merged, key=merged.get, reverse=True)[:2]
         margin = merged[label] - merged[second]

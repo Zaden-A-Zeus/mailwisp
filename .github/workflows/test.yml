@@ -24,6 +24,7 @@ jobs:
       - run: python -m unittest discover -v
       - run: python scripts/standalone.py
       - run: python dist/mailwisp.pyz --demo
+      - run: python -c "import subprocess, sys; subprocess.run([sys.executable, 'dist/mailwisp.pyz', '--setup'], input=b'4\n\n1\nq\n', check=True)"
       - run: python -m pip install --no-deps .
       - run: mailwisp --demo
         working-directory: ${{ runner.temp }}

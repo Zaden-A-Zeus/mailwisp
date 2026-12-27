@@ -2,5 +2,7 @@
 
 from .core import Sorter
 from .eml import read_eml
+from .inbox import Message, recent
+from .setup import Session
 
-__all__ = ["Sorter", "read_eml"]
+__all__ = ["Sorter", "read_eml", "Message", "recent", "Session"]

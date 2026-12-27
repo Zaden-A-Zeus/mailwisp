@@ -5,29 +5,30 @@
 
 Suggest a folder for an email, correct the suggestion and teach Mailwisp your own folders. Everything runs on your CPU with Python 3.10+ and the standard library. The bundled English model is 575 KB compressed.
 
-**Early research release.** Mailwisp works on text or exported messages. It has no mailbox connection and never moves, deletes or sends mail. Use it to suggest labels for review. It can confidently misclassify messages and cannot determine whether an email is safe.
+**Early research release.** Connect Gmail or another IMAP inbox in read-only mode, use exported mail, or practise with fictional messages. Mailwisp never moves, deletes or sends mail. Review its suggestions. It cannot determine whether an email is safe.
 
-## Try it in a minute
+## Teach it your first 50 emails
 
-1. [Download mailwisp.pyz](https://github.com/Zaden-A-Zeus/mailwisp/releases/latest/download/mailwisp.pyz) into a folder you can write to.
-2. Open a terminal in that folder. On Windows you can use `py` in place of `python3`.
-3. Run the demo, then try your own text.
+[Download mailwisp.pyz](https://github.com/Zaden-A-Zeus/mailwisp/releases/latest/download/mailwisp.pyz). Open a terminal in your downloads folder and run the following command. On Windows you can use `py` instead of `python3`.
 
 ```sh
-python3 mailwisp.pyz --demo
-python3 mailwisp.pyz --interactive --profile my-inbox.json
+python3 mailwisp.pyz
 ```
 
-Try **Flight to Perth** with the message **Your boarding pass for tomorrow's flight is attached**. Enter `Work trips` to teach a new folder. Repeat the example to see the change. Press Enter at the folder prompt to skip training or at the subject prompt to quit.
+1. Choose Gmail, another IMAP provider, a folder of .eml files or **Practice**. Live mode reads only headers and disconnects before training. Sign-in requires a supported app password. See [setup and permissions](https://github.com/Zaden-A-Zeus/mailwisp/blob/main/INTEGRATIONS.md) before connecting.
+2. Accept the built-in folders or enter your own list. Pick a folder number for each email. Press Enter to accept a suggestion, `s` to skip, `u` to undo or `q` to finish later.
+3. Review the next ten suggestions. Your labels train a local model. Your actual inbox stays unchanged.
 
-Use the same profile next time to keep learning. Omit `--profile` for a session that saves nothing. A profile stores folder names and weights for hashed words and word pairs. Someone with the file could infer sensitive terms. Keep it private, use one writer at a time and remove it to forget all corrections.
+Setup saves each choice in `~/.mailwisp/profile.json` unless you choose practice. Keep profiles private. Use `--profile work.json` for a separate inbox. Run `--preview` for a read-only look at recent suggestions.
+
+**Building a client or an agent?** Use the [JSON Lines onboarding protocol and Python adapters](https://github.com/Zaden-A-Zeus/mailwisp/blob/main/INTEGRATIONS.md#agent-mode). No interactive login is required when your application already supplies messages.
 
 ## Use it in Python
 
-Install the wheel from the [first release](https://github.com/Zaden-A-Zeus/mailwisp/releases/tag/v0.1.0) in a virtual environment.
+Install the wheel from the [0.2 release](https://github.com/Zaden-A-Zeus/mailwisp/releases/tag/v0.2.0) in a virtual environment.
 
 ```sh
-python -m pip install https://github.com/Zaden-A-Zeus/mailwisp/releases/download/v0.1.0/mailwisp-0.1.0-py3-none-any.whl
+python -m pip install https://github.com/Zaden-A-Zeus/mailwisp/releases/download/v0.2.0/mailwisp-0.2.0-py3-none-any.whl
 ```
 
 ```python
@@ -57,7 +58,7 @@ mailwisp --eml message.eml --profile studio.json --learn "Studio expenses"
 mailwisp --profile studio.json < messages.jsonl > suggestions.jsonl
 ```
 
-For JSON Lines, give each line a `subject`, a `body` or both. The CLI prints one result per non-empty input line. A malformed line stops the stream with a nonzero exit code. The `--learn` option accepts one message at a time.
+For JSON Lines, give each line a `subject`, a `body` or both. Add a `sender` address to use sender-specific corrections. The CLI prints one result per non-empty input line. A malformed line stops the stream with a nonzero exit code. The `--learn` option accepts one message at a time.
 
 ```json
 {"subject":"Invoice due","body":"The outstanding balance on invoice 182 is $74.50. Please pay by Friday."}
@@ -85,6 +86,6 @@ The shipped model already incorporates one 50-example draw through batch trainin
 
 1. Measure errors on future messages and unseen senders with a local evaluation tool that reports aggregate counts.
 2. Find which corrections help most, and measure whether they degrade earlier folders.
-3. Test a read-only integration that previews suggestions before anyone enables automatic filing.
+3. Add native OAuth sign-in for more providers and keep mailbox changes opt-in.
 
 Code and classifier released under the [MIT licence](https://github.com/Zaden-A-Zeus/mailwisp/blob/main/LICENSE).

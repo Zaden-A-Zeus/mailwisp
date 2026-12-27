@@ -8,26 +8,64 @@ import tempfile
 from pathlib import Path
 
 
-def vector(counts):
+def vector(counts, sender=""):
     weights = {}
     for term, count in counts.items():
         key = hashlib.blake2b(term.encode(), digest_size=12).hexdigest()
         weights[key] = 1.0 + math.log(count)
     norm = math.sqrt(sum(w * w for w in weights.values()))
+    if sender.strip():
+        # Keep sender weight independent of message length.
+        key = hashlib.blake2b(
+            ("sender:" + sender.strip().casefold()).encode(), digest_size=12
+        ).hexdigest()
+        weights[key] = norm or 1.0
+        norm = math.hypot(norm, weights[key])
     return {key: w / norm for key, w in weights.items()}
+
+
+def valid_label(label):
+    return (
+        isinstance(label, str) and label.isprintable() and bool(label.strip()) and len(label) <= 80
+    )
+
+
+def validate_folders(labels):
+    if (
+        not isinstance(labels, list)
+        or not 2 <= len(labels) <= 40
+        or not all(valid_label(x) for x in labels)
+    ):
+        raise ValueError("Choose 2 to 40 printable folder names, each up to 80 characters.")
+    if len(set(labels)) != len(labels) or any(x.strip() != x for x in labels):
+        raise ValueError("Choose distinct folder names.")
 
 
 class Profile:
     def __init__(self, path=None):
         self.weights = {}
+        self.lessons = {}
+        self.folders = []
         if path is not None:
             data = json.loads(Path(path).read_text(encoding="utf-8"))
             if not isinstance(data, dict) or data.get("format") != "mailwisp-1":
                 raise ValueError("Expected a Mailwisp profile")
             self.weights = data["weights"]
+            self.folders = data.get("folders", [])
+            if self.folders != []:
+                validate_folders(self.folders)
+            self.lessons = data.get("lessons", {})
+            if not isinstance(self.lessons, dict) or not all(
+                isinstance(k, str) and isinstance(v, str) and v.isprintable() and 0 < len(v) <= 80
+                for k, v in self.lessons.items()
+            ):
+                raise ValueError("Invalid lesson history")
             if not isinstance(self.weights, dict) or not all(
                 isinstance(values, dict)
-                and all(isinstance(v, (int, float)) and math.isfinite(v) for v in values.values())
+                and all(
+                    valid_label(k) and isinstance(v, (int, float)) and math.isfinite(v)
+                    for k, v in values.items()
+                )
                 for values in self.weights.values()
             ):
                 raise ValueError("Invalid profile weights")
@@ -45,14 +83,11 @@ class Profile:
         """Fit a unit margin against competing folders on a unit-norm example."""
         if not x:
             raise ValueError("No usable words to learn from")
-        if (
-            not isinstance(label, str)
-            or not label.strip()
-            or len(label) > 80
-            or not label.isprintable()
-        ):
+        if not valid_label(label):
             raise ValueError("Use a printable folder name of 1 to 80 characters")
         label = label.strip()
+        if self.folders and label not in self.folders:
+            raise ValueError("Choose one of the folders in this profile.")
         scores.setdefault(label, -1.0)
         # Each projection raises the preferred score and lowers its closest rival.
         for _ in range(len(scores)):
@@ -73,7 +108,14 @@ class Profile:
         try:
             with tmp:
                 json.dump(
-                    {"format": "mailwisp-1", "weights": self.weights}, tmp, separators=(",", ":")
+                    {
+                        "format": "mailwisp-1",
+                        "weights": self.weights,
+                        "lessons": self.lessons,
+                        "folders": self.folders,
+                    },
+                    tmp,
+                    separators=(",", ":"),
                 )
             os.replace(tmp.name, path)
         finally:
