@@ -1,0 +1,4 @@
+include scripts/standalone.py
+include CONTRIBUTING.md
+recursive-include research *.py README.md requirements.txt results.json online.json qwen.jsonl
+recursive-include tests *.py

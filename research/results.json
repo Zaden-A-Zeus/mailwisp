@@ -1,0 +1,750 @@
+{
+  "train": 2767,
+  "calibration": 692,
+  "paired": {
+    "familiar": {
+      "base": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 228,
+          "total": 230,
+          "accuracy": 0.9913,
+          "macro_f1": 0.99012
+        }
+      },
+      "qwen": {
+        "correct": 174,
+        "total": 250,
+        "accuracy": 0.696,
+        "macro_f1": 0.55321
+      },
+      "qwen_median_ms": 32.015
+    },
+    "shifted": {
+      "base": {
+        "all": {
+          "correct": 97,
+          "total": 250,
+          "accuracy": 0.388,
+          "macro_f1": 0.46986
+        },
+        "unflagged": {
+          "correct": 91,
+          "total": 199,
+          "accuracy": 0.45729,
+          "macro_f1": 0.49682
+        }
+      },
+      "qwen": {
+        "correct": 203,
+        "total": 250,
+        "accuracy": 0.812,
+        "macro_f1": 0.72515
+      },
+      "qwen_median_ms": 29.279
+    }
+  },
+  "additional_labels": [
+    {
+      "seed": 7,
+      "method": "qwen_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 223,
+          "total": 250,
+          "accuracy": 0.892,
+          "macro_f1": 0.79991
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 193,
+          "total": 250,
+          "accuracy": 0.772,
+          "macro_f1": 0.67597
+        },
+        "unflagged": {
+          "correct": 185,
+          "total": 229,
+          "accuracy": 0.80786,
+          "macro_f1": 0.66766
+        },
+        "hybrid": {
+          "correct": 202,
+          "total": 250,
+          "accuracy": 0.808,
+          "macro_f1": 0.72408
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "method": "dataset_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 222,
+          "total": 250,
+          "accuracy": 0.888,
+          "macro_f1": 0.7963
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 215,
+          "total": 250,
+          "accuracy": 0.86,
+          "macro_f1": 0.83197
+        },
+        "unflagged": {
+          "correct": 204,
+          "total": 230,
+          "accuracy": 0.88696,
+          "macro_f1": 0.84213
+        },
+        "hybrid": {
+          "correct": 214,
+          "total": 250,
+          "accuracy": 0.856,
+          "macro_f1": 0.80734
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "method": "balanced_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 222,
+          "total": 250,
+          "accuracy": 0.888,
+          "macro_f1": 0.7963
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 189,
+          "total": 250,
+          "accuracy": 0.756,
+          "macro_f1": 0.7771
+        },
+        "unflagged": {
+          "correct": 174,
+          "total": 222,
+          "accuracy": 0.78378,
+          "macro_f1": 0.79755
+        },
+        "hybrid": {
+          "correct": 201,
+          "total": 250,
+          "accuracy": 0.804,
+          "macro_f1": 0.79793
+        }
+      }
+    },
+    {
+      "seed": 8,
+      "method": "qwen_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 222,
+          "total": 250,
+          "accuracy": 0.888,
+          "macro_f1": 0.7963
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 200,
+          "total": 250,
+          "accuracy": 0.8,
+          "macro_f1": 0.71186
+        },
+        "unflagged": {
+          "correct": 195,
+          "total": 239,
+          "accuracy": 0.8159,
+          "macro_f1": 0.70189
+        },
+        "hybrid": {
+          "correct": 202,
+          "total": 250,
+          "accuracy": 0.808,
+          "macro_f1": 0.72408
+        }
+      }
+    },
+    {
+      "seed": 8,
+      "method": "dataset_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 223,
+          "total": 250,
+          "accuracy": 0.892,
+          "macro_f1": 0.79953
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 222,
+          "total": 250,
+          "accuracy": 0.888,
+          "macro_f1": 0.83676
+        },
+        "unflagged": {
+          "correct": 213,
+          "total": 235,
+          "accuracy": 0.90638,
+          "macro_f1": 0.85476
+        },
+        "hybrid": {
+          "correct": 213,
+          "total": 250,
+          "accuracy": 0.852,
+          "macro_f1": 0.78468
+        }
+      }
+    },
+    {
+      "seed": 8,
+      "method": "balanced_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 222,
+          "total": 250,
+          "accuracy": 0.888,
+          "macro_f1": 0.7963
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 203,
+          "total": 250,
+          "accuracy": 0.812,
+          "macro_f1": 0.82701
+        },
+        "unflagged": {
+          "correct": 194,
+          "total": 228,
+          "accuracy": 0.85088,
+          "macro_f1": 0.8544
+        },
+        "hybrid": {
+          "correct": 213,
+          "total": 250,
+          "accuracy": 0.852,
+          "macro_f1": 0.83684
+        }
+      }
+    },
+    {
+      "seed": 9,
+      "method": "qwen_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 223,
+          "total": 250,
+          "accuracy": 0.892,
+          "macro_f1": 0.79991
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 199,
+          "total": 250,
+          "accuracy": 0.796,
+          "macro_f1": 0.70519
+        },
+        "unflagged": {
+          "correct": 195,
+          "total": 232,
+          "accuracy": 0.84052,
+          "macro_f1": 0.74223
+        },
+        "hybrid": {
+          "correct": 202,
+          "total": 250,
+          "accuracy": 0.808,
+          "macro_f1": 0.73725
+        }
+      }
+    },
+    {
+      "seed": 9,
+      "method": "dataset_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 223,
+          "total": 250,
+          "accuracy": 0.892,
+          "macro_f1": 0.79991
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 216,
+          "total": 250,
+          "accuracy": 0.864,
+          "macro_f1": 0.83926
+        },
+        "unflagged": {
+          "correct": 207,
+          "total": 227,
+          "accuracy": 0.91189,
+          "macro_f1": 0.87523
+        },
+        "hybrid": {
+          "correct": 209,
+          "total": 250,
+          "accuracy": 0.836,
+          "macro_f1": 0.77436
+        }
+      }
+    },
+    {
+      "seed": 9,
+      "method": "balanced_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 223,
+          "total": 250,
+          "accuracy": 0.892,
+          "macro_f1": 0.79991
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 178,
+          "total": 250,
+          "accuracy": 0.712,
+          "macro_f1": 0.74139
+        },
+        "unflagged": {
+          "correct": 164,
+          "total": 206,
+          "accuracy": 0.79612,
+          "macro_f1": 0.80444
+        },
+        "hybrid": {
+          "correct": 201,
+          "total": 250,
+          "accuracy": 0.804,
+          "macro_f1": 0.81813
+        }
+      }
+    },
+    {
+      "seed": 10,
+      "method": "qwen_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 224,
+          "total": 250,
+          "accuracy": 0.896,
+          "macro_f1": 0.8021
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 195,
+          "total": 250,
+          "accuracy": 0.78,
+          "macro_f1": 0.61894
+        },
+        "unflagged": {
+          "correct": 192,
+          "total": 240,
+          "accuracy": 0.8,
+          "macro_f1": 0.60505
+        },
+        "hybrid": {
+          "correct": 203,
+          "total": 250,
+          "accuracy": 0.812,
+          "macro_f1": 0.72515
+        }
+      }
+    },
+    {
+      "seed": 10,
+      "method": "dataset_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 223,
+          "total": 250,
+          "accuracy": 0.892,
+          "macro_f1": 0.79991
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 216,
+          "total": 250,
+          "accuracy": 0.864,
+          "macro_f1": 0.85524
+        },
+        "unflagged": {
+          "correct": 213,
+          "total": 243,
+          "accuracy": 0.87654,
+          "macro_f1": 0.86067
+        },
+        "hybrid": {
+          "correct": 208,
+          "total": 250,
+          "accuracy": 0.832,
+          "macro_f1": 0.78141
+        }
+      }
+    },
+    {
+      "seed": 10,
+      "method": "balanced_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 222,
+          "total": 250,
+          "accuracy": 0.888,
+          "macro_f1": 0.7963
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 195,
+          "total": 250,
+          "accuracy": 0.78,
+          "macro_f1": 0.77979
+        },
+        "unflagged": {
+          "correct": 179,
+          "total": 215,
+          "accuracy": 0.83256,
+          "macro_f1": 0.83482
+        },
+        "hybrid": {
+          "correct": 205,
+          "total": 250,
+          "accuracy": 0.82,
+          "macro_f1": 0.80308
+        }
+      }
+    },
+    {
+      "seed": 11,
+      "method": "qwen_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 224,
+          "total": 250,
+          "accuracy": 0.896,
+          "macro_f1": 0.80315
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 203,
+          "total": 250,
+          "accuracy": 0.812,
+          "macro_f1": 0.75004
+        },
+        "unflagged": {
+          "correct": 197,
+          "total": 236,
+          "accuracy": 0.83475,
+          "macro_f1": 0.73873
+        },
+        "hybrid": {
+          "correct": 203,
+          "total": 250,
+          "accuracy": 0.812,
+          "macro_f1": 0.72515
+        }
+      }
+    },
+    {
+      "seed": 11,
+      "method": "dataset_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 228,
+          "accuracy": 0.99561,
+          "macro_f1": 0.99444
+        },
+        "hybrid": {
+          "correct": 223,
+          "total": 250,
+          "accuracy": 0.892,
+          "macro_f1": 0.79991
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 218,
+          "total": 250,
+          "accuracy": 0.872,
+          "macro_f1": 0.84635
+        },
+        "unflagged": {
+          "correct": 207,
+          "total": 234,
+          "accuracy": 0.88462,
+          "macro_f1": 0.85843
+        },
+        "hybrid": {
+          "correct": 206,
+          "total": 250,
+          "accuracy": 0.824,
+          "macro_f1": 0.75888
+        }
+      }
+    },
+    {
+      "seed": 11,
+      "method": "balanced_labels",
+      "familiar": {
+        "all": {
+          "correct": 248,
+          "total": 250,
+          "accuracy": 0.992,
+          "macro_f1": 0.99122
+        },
+        "unflagged": {
+          "correct": 227,
+          "total": 229,
+          "accuracy": 0.99127,
+          "macro_f1": 0.98976
+        },
+        "hybrid": {
+          "correct": 222,
+          "total": 250,
+          "accuracy": 0.888,
+          "macro_f1": 0.7963
+        }
+      },
+      "shifted": {
+        "all": {
+          "correct": 204,
+          "total": 250,
+          "accuracy": 0.816,
+          "macro_f1": 0.82562
+        },
+        "unflagged": {
+          "correct": 184,
+          "total": 220,
+          "accuracy": 0.83636,
+          "macro_f1": 0.86031
+        },
+        "hybrid": {
+          "correct": 208,
+          "total": 250,
+          "accuracy": 0.832,
+          "macro_f1": 0.82376
+        }
+      }
+    }
+  ],
+  "full_baseline": {
+    "familiar": {
+      "all": {
+        "correct": 751,
+        "total": 756,
+        "accuracy": 0.99339,
+        "macro_f1": 0.97747
+      },
+      "unflagged": {
+        "correct": 667,
+        "total": 672,
+        "accuracy": 0.99256,
+        "macro_f1": 0.97465
+      }
+    },
+    "shifted": {
+      "all": {
+        "correct": 519,
+        "total": 1322,
+        "accuracy": 0.39259,
+        "macro_f1": 0.45686
+      },
+      "unflagged": {
+        "correct": 482,
+        "total": 1064,
+        "accuracy": 0.45301,
+        "macro_f1": 0.4921
+      }
+    }
+  },
+  "demo": {
+    "bytes": 575273,
+    "threshold": 0.15,
+    "median_us": 76.39,
+    "p95_us": 105.29
+  }
+}

@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mailwisp"
+version = "0.1.0"
+description = "Offline email folder suggestions with instant local corrections"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE.md"]
+authors = [{name = "Zaden-A-Zeus"}]
+keywords = ["email", "offline", "classification", "online-learning"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Zaden-A-Zeus/mailwisp"
+Issues = "https://github.com/Zaden-A-Zeus/mailwisp/issues"
+
+[project.scripts]
+mailwisp = "mailwisp.cli:main"
+
+[tool.setuptools]
+packages = ["mailwisp"]
+include-package-data = false
+
+[tool.setuptools.package-data]
+mailwisp = ["sorter.json.gz"]
+
+[tool.ruff]
+line-length = 100
