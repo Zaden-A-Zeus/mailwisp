@@ -7,7 +7,7 @@ Run `mailwisp` or `python3 mailwisp.pyz` in a private terminal. With redirected 
 1. Pick a source. Practice mode uses fictional messages and discards changes. Local mode opens up to 500 recent .eml files directly inside one directory. The two live options open INBOX read-only over TLS on port 993 and request only the From, Subject and Message-ID headers for up to 150 recent emails. They disconnect before labelling starts.
 2. Press Enter for the built-in folders, or enter 2 to 40 comma-separated folder names to start with only those choices. A custom-only profile learns from scratch and may have no early suggestions. Use a fresh profile to change modes.
 3. Label 50 distinct messages. Mailwisp shows different subjects and senders first. Type a number and press Enter, or accept a suggestion with Enter. Use `+` to add a new folder in built-in mode, `s` to skip, `u` to undo the last label in this session and `q` to stop. Skips do not count and may appear again later.
-4. Review suggestions for up to ten remaining messages. Reopening a completed profile shows a preview. Use `--preview` at any time to see ten recent messages without learning. No action in this flow changes the mailbox.
+4. Review suggestions for up to ten remaining messages. Reopening a completed profile lets you press Enter for a preview or t for a blind check. The check asks you for folder choices and scores them without teaching the model. Skipped examples do not count. The check excludes message IDs in the setup history, but can include similar subjects or messages used by other training methods. Use `--preview` at any time to see ten recent messages without learning. No action in this flow changes the mailbox.
 
 The default guided profile is `~/.mailwisp/profile.json`. Each confirmed label is saved immediately. Use separate paths for separate inboxes. Reopen with the same path and source to continue. If fewer than 50 messages are available, resume when more arrive. A profile from version 0.1 keeps its weights and starts the progress counter at zero.
 
@@ -62,3 +62,24 @@ Run `mailwisp --agent --profile work.json` in a private directory. Send one JSON
 * `undo` reverses the latest accepted label in this process. Exiting clears the undo history. A saved profile still resumes progress.
 
 Invalid requests produce `ok: false` without echoing the message. Processing continues and the final exit code is 1 if any row failed. Startup and file errors stop the command. Use a dedicated local profile path, never a path supplied by email content.
+
+## Evaluate a labelled export
+
+Use one JSON object per line in **oldest-first order**. Include a stable string `id`, the expected `folder` and at least one of `sender`, `subject` or `body`. Include a consistent `thread_id` on every message to prevent the same conversation appearing in both sets. For example, save the following fictional lines in a private directory.
+
+```jsonl
+{"id":"1","thread_id":"a","sender":"air@example.test","subject":"Flight to Perth","folder":"travel"}
+{"id":"2","thread_id":"b","sender":"shop@example.test","subject":"Invoice due","folder":"finance"}
+{"id":"3","thread_id":"c","sender":"air@example.test","subject":"Boarding pass for Sydney","folder":"travel"}
+{"id":"4","thread_id":"d","sender":"new@example.test","subject":"Payment received","folder":"finance"}
+```
+
+```sh
+mailwisp --evaluate --train-count 2 < labelled.jsonl
+```
+
+The default training count is 50. Repeated message IDs and provided thread IDs are skipped across the whole stream. The first N retained messages teach a fresh copy of the bundled model. The rest are scored in order without further learning. The command ignores no labels and counts a missing prediction as an error. It does not read or write a profile. The Python equivalent is `mailwisp.evaluate(rows, train_count=50)` for an iterable of dictionaries.
+
+The report compares the model with the most frequent training folder and each sender's most frequent training folder. Ties favour the first observed folder. The sender rule falls back to the overall majority when the sender is absent or new. The unseen sender slice excludes missing addresses. The unflagged slice measures accuracy only where the model did not request review. Check its fraction before interpreting the score. Empty slices report null accuracy.
+
+A replay uses the built-in model plus learned corrections. It does not reconstruct custom-only mode, verify label quality or sort timestamps. The report omits message contents, IDs, addresses and folder names. Keep the original export private.

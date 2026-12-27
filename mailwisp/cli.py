@@ -6,8 +6,9 @@ import sys
 from pathlib import Path
 
 from .core import Sorter
+from .evaluate import evaluate, json_rows
 from .inbox import exported, from_directory
-from .setup import Session, agent
+from .setup import GOAL, Session, agent
 from .tui import launch
 
 DEMO = (
@@ -104,7 +105,26 @@ def main(argv=None):
     parser.add_argument(
         "--eml-dir", type=Path, help="Use this export directory for setup or preview"
     )
+    mode.add_argument(
+        "--evaluate",
+        action="store_true",
+        help="Score labelled JSON Lines oldest first and print aggregate results",
+    )
+    parser.add_argument(
+        "--train-count", type=int, help="First N distinct examples for --evaluate (default 50)"
+    )
     args = parser.parse_args(argv)
+    if args.train_count is not None and not args.evaluate:
+        parser.error("--train-count requires --evaluate")
+    if args.evaluate:
+        if args.profile or args.learn is not None or args.model or args.eml_dir:
+            parser.error("--evaluate uses only labelled JSON Lines and a fresh bundled model")
+        try:
+            count = args.train_count if args.train_count is not None else GOAL
+            print(json.dumps(evaluate(json_rows(sys.stdin), count), indent=2))
+        except ValueError as exc:
+            parser.error(str(exc))
+        return 0
     guided = (
         args.setup
         or args.preview

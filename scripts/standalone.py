@@ -19,6 +19,7 @@ with ZipFile(root / "dist" / "mailwisp.pyz", "w", ZIP_DEFLATED) as archive:
         "mailwisp/core.py",
         "mailwisp/profile.py",
         "mailwisp/eml.py",
+        "mailwisp/evaluate.py",
         "mailwisp/inbox.py",
         "mailwisp/setup.py",
         "mailwisp/tui.py",

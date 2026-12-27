@@ -17,7 +17,7 @@ python3 mailwisp.pyz
 
 1. Choose Gmail, another IMAP provider, a folder of .eml files or **Practice**. Live mode reads only headers and disconnects before training. Sign-in requires a supported app password. See [setup and permissions](https://github.com/Zaden-A-Zeus/mailwisp/blob/main/INTEGRATIONS.md) before connecting.
 2. Accept the built-in folders or enter your own list. Pick a folder number for each email. Press Enter to accept a suggestion, `s` to skip, `u` to undo or `q` to finish later.
-3. Review the next ten suggestions. Your labels train a local model. Your actual inbox stays unchanged.
+3. After 50 labels, press `t` to check up to ten predictions without seeing them first, or press Enter to preview them. Your labels train a local model. Your actual inbox stays unchanged.
 
 Setup saves each choice in `~/.mailwisp/profile.json` unless you choose practice. Keep profiles private. Use `--profile work.json` for a separate inbox. Run `--preview` for a read-only look at recent suggestions.
 
@@ -25,10 +25,10 @@ Setup saves each choice in `~/.mailwisp/profile.json` unless you choose practice
 
 ## Use it in Python
 
-Install the wheel from the [0.2 release](https://github.com/Zaden-A-Zeus/mailwisp/releases/tag/v0.2.0) in a virtual environment.
+Install the wheel from the [0.3 release](https://github.com/Zaden-A-Zeus/mailwisp/releases/tag/v0.3.0) in a virtual environment.
 
 ```sh
-python -m pip install https://github.com/Zaden-A-Zeus/mailwisp/releases/download/v0.2.0/mailwisp-0.2.0-py3-none-any.whl
+python -m pip install https://github.com/Zaden-A-Zeus/mailwisp/releases/download/v0.3.0/mailwisp-0.3.0-py3-none-any.whl
 ```
 
 ```python
@@ -74,6 +74,12 @@ For JSON Lines, give each line a `subject`, a `body` or both. Add a `sender` add
 
 The built-in folders are `events`, `finance`, `hiring`, `newsletter`, `personal`, `promotion`, `support`, `suspicious` and `travel`. Custom names are case-sensitive. The Python helper `read_eml(path)` returns a subject and plain-text body. The reader skips attachments and HTML, so HTML-only mail uses the subject alone. Exports are limited to 10 MiB. Prediction uses the first 512 subject characters and 6,000 body characters.
 
+## Check whether personalisation helps
+
+After setup, press `t` and choose a folder for each of up to ten remaining messages. Mailwisp hides its prediction until scoring is complete and reports how often it agreed with you. This check leaves your saved profile unchanged.
+
+Already have a labelled export? Run `mailwisp --evaluate < labelled.jsonl`. It learns from the first 50 distinct examples in memory and scores the rest against two simple rules. The report contains aggregate results only. See the [evaluation guide](https://github.com/Zaden-A-Zeus/mailwisp/blob/main/INTEGRATIONS.md#evaluate-a-labelled-export) for the input format and limitations.
+
 ## Research question
 
 How quickly can a small sorter adapt to a different writing style? We tested a fixed set of 250 synthetic emails. Starting from a model trained on 2,767 examples, we taught it 50 more messages one at a time. Average accuracy rose from 38.8% to 90.6% over five draws. Some intermediate updates made accuracy worse.
@@ -84,7 +90,7 @@ The shipped model already incorporates one 50-example draw through batch trainin
 
 ## Roadmap
 
-1. Measure errors on future messages and unseen senders with a local evaluation tool that reports aggregate counts.
+1. Use the new evaluation tools to improve accuracy for unfamiliar senders.
 2. Find which corrections help most, and measure whether they degrade earlier folders.
 3. Add native OAuth sign-in for more providers and keep mailbox changes opt-in.
 

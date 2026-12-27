@@ -83,12 +83,20 @@ class SetupTests(unittest.TestCase):
         model = Sorter(profile=self.path)
         self.assertEqual(len(model.profile.lessons), 50)
         self.assertEqual(list(model.profile.lessons.values())[-1], "events")
-        self.assertIn("Preview", self.wizard([]))
+        self.assertIn("Preview", self.wizard([""]))
         text = self.path.read_text()
         self.assertNotIn("example.test", text)
         self.assertNotIn("Flight confirmation", text)
         if os.name != "nt":
             self.assertEqual(self.path.stat().st_mode & 0o077, 0)
+
+    def test_blind_check_leaves_profile_unchanged(self):
+        self.wizard(["Work, Trips"] + ["1"] * 50 + ["q"])
+        original = self.path.read_bytes()
+        output = self.wizard(["t", "0", "1", "s", "q"])
+        self.assertIn("of 1 choices", output)
+        self.assertNotIn("Suggested   ", output)
+        self.assertEqual(self.path.read_bytes(), original)
 
     def test_custom_folders_persist(self):
         self.wizard(["Work, Personal", "1", "q"])

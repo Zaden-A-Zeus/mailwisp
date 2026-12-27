@@ -142,9 +142,66 @@ def preview(model, items):
     print("\nReview every suggestion. Nothing has been moved or labelled in your inbox.")
 
 
+def show_message(item):
+    print("\nFrom      " + safe(item.sender or "Unknown")[: width() - 10])
+    print(
+        textwrap.fill(
+            safe(item.subject) or "(no subject)",
+            width=width(),
+            initial_indent="Subject   ",
+            subsequent_indent="          ",
+        )
+    )
+    if item.body:
+        print(textwrap.fill(safe(item.body)[:180], width=width()))
+
+
+def show_folders(session):
+    print(
+        textwrap.fill(
+            "   ".join(f"{i} {safe(s)}" for i, s in enumerate(session.choices, 1)),
+            width=width(),
+        )
+    )
+
+
+def check_suggestions(session, pending):
+    """Ask first, then score. Do not update the model or profile."""
+    checked = matched = unflagged = wrong_unflagged = 0
+    for item in pending[:10]:
+        title("Check suggestions   /   no changes saved")
+        print("Choose a folder before seeing the prediction. No training.")
+        show_message(item)
+        show_folders(session)
+        while True:
+            answer = input("Folder number  /  s skip  /  q see results > ").strip().lower()
+            if answer in ("q", "s"):
+                break
+            if answer.isdecimal() and len(answer) <= 3 and 1 <= int(answer) <= len(session.choices):
+                break
+            print("Choose a listed number, s or q.")
+        if answer == "q":
+            break
+        if answer == "s":
+            continue
+        prediction = item.predict(session.model)
+        correct = prediction["folder"] == session.choices[int(answer) - 1]
+        checked += 1
+        matched += correct
+        unflagged += not prediction["review"]
+        wrong_unflagged += not correct and not prediction["review"]
+    title("Results   /   no changes saved")
+    if checked:
+        print(f"Matched {matched} of {checked} choices.")
+        print(f"{wrong_unflagged} mistakes among {unflagged} suggestions without a review flag.")
+        print("Small samples can be misleading. Keep reviewing important messages.")
+    else:
+        print("No messages scored.")
+
+
 def teach(session, items):
     pending = varied(items, session.model.profile.lessons)
-    if not pending or session.count >= GOAL:
+    if not pending:
         preview(session.model, pending)
         return
     title("2  Choose your folders")
@@ -189,7 +246,13 @@ def teach(session, items):
                 )
             else:
                 print("\nOut of examples. Resume with more messages later.")
-            answer = input("Enter to preview  /  u undo last  /  q finish > ").strip().lower()
+            if pending:
+                print("Type t to check up to 10 suggestions before seeing predictions.")
+            undo = "  /  u undo last" if session.history else ""
+            answer = input(f"Enter to preview{undo}  /  q finish > ").strip().lower()
+            if answer == "t" and pending:
+                check_suggestions(session, pending)
+                return
             if not answer:
                 preview(session.model, pending)
                 return
@@ -197,17 +260,7 @@ def teach(session, items):
             item = pending[0]
             result = item.predict(session.model)
             suggestion = result["folder"]
-            print("\nFrom      " + safe(item.sender or "Unknown")[: width() - 10])
-            print(
-                textwrap.fill(
-                    safe(item.subject) or "(no subject)",
-                    width=width(),
-                    initial_indent="Subject   ",
-                    subsequent_indent="          ",
-                )
-            )
-            if item.body:
-                print(textwrap.fill(safe(item.body)[:180], width=width()))
+            show_message(item)
             if suggestion:
                 print(
                     "\nSuggested   "
@@ -216,12 +269,7 @@ def teach(session, items):
                 )
             else:
                 print("\nNo clear suggestion yet. Choose a folder below.")
-            print(
-                textwrap.fill(
-                    "   ".join(f"{i} {safe(s)}" for i, s in enumerate(session.choices, 1)),
-                    width=width(),
-                )
-            )
+            show_folders(session)
             print(
                 "\nNumber = choose"
                 + ("   Enter = accept" if suggestion else "")
