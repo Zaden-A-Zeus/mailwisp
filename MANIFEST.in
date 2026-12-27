@@ -1,4 +1,5 @@
-include scripts/standalone.py
+include scripts/standalone.py scripts/package_release.py scripts/check_release.py
+recursive-include releases *.md
 include CONTRIBUTING.md
 recursive-include research *.py README.md requirements.txt results.json online.json qwen.jsonl
 recursive-include tests *.py
