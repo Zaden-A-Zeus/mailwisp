@@ -140,7 +140,9 @@ def recent(client, limit=150):
             except HEADER_ERRORS:
                 continue
             subject = _subject(msg)[:512]
-            sender, mid = _metadata(msg, raw)
+            # HEADER.FIELDS never includes a body. An apparent payload can hide
+            # another From or Message-ID after a premature blank line.
+            sender, mid = ("", "") if msg.get_payload() else _metadata(msg, raw)
             sequence = int(row[0].split()[0])
             messages.append(
                 (sequence, Message(mid or fingerprint(subject, sender), subject, sender))

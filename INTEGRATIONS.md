@@ -44,7 +44,9 @@ def onboard(client):
 
 The IMAP preview requests at most 16 KiB per message. If it reaches that limit without the final IMAP blank line (CRLF twice), Mailwisp skips the message. It may otherwise mistake part of an address for the sender or miss a second From field. This can leave fewer than the requested number of examples. No follow-up request is made.
 
-For local exports, Mailwisp checks the full header section within the existing 10 MiB file limit. Both adapters skip sender matching for duplicate From fields, ambiguous header boundaries, a space before the From colon or an address parser failure. To bound parsing time, Mailwisp ignores individual From and Message-ID values over 4 KiB.
+An IMAP header preview should contain no body. If data follows a blank line, Mailwisp keeps the subject but ignores the sender and Message-ID because more headers may be hidden there. Local exports can include a body, so Mailwisp checks only the header section within the existing 10 MiB file limit.
+
+Both adapters skip sender matching for duplicate From fields, ambiguous header boundaries, a space before the From colon or an address parser failure. To bound parsing time, Mailwisp ignores individual From and Message-ID values over 4 KiB.
 
 If the header boundary is ambiguous or the Message-ID is missing, duplicated, oversized or fails to parse, Mailwisp builds a key from the subject and sender. For local exports it also includes the plain-text body. Messages with the same fallback key count as one example during setup.
 

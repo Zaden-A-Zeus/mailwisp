@@ -43,6 +43,18 @@ class InboxHeaderTests(unittest.TestCase):
         self.assertEqual(messages[0].sender, "team@example.test")
         self.assertEqual(messages[0].key, "<ok@example.test>")
 
+    def test_imap_early_blank_line_discards_both_identities(self):
+        for separator in (b"\n\n", b"\r\r", b"\r\n\r\n", b"\n\r\n"):
+            headers = b"From: team@example.test\r\nMessage-ID: <first@example.test>"
+            trailing = b"From: other@example.test\r\nMessage-ID: <other@example.test>\r\n\r\n"
+            raw = headers + separator + trailing
+            for preview in (b"Subject: Note\r\n" + raw, padded(16384, b"\r\n" + raw)):
+                with self.subTest(separator=separator, size=len(preview)):
+                    (item,) = recent(HeaderClient(preview))
+                    self.assertEqual(item.subject.strip(), "Note")
+                    self.assertEqual(item.sender, "")
+                    self.assertEqual(item.key, fingerprint(item.subject, ""))
+
     def test_export_checks_for_a_second_sender_beyond_64_kib(self):
         raw = padded(65536, b"\r\nFrom: team@example.test")
         self.path.write_bytes(
