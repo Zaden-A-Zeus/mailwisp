@@ -25,10 +25,10 @@ Setup saves each choice in `~/.mailwisp/profile.json` unless you choose practice
 
 ## Use it in Python
 
-Install the wheel from the [0.5.0 release](https://github.com/Zaden-A-Zeus/mailwisp/releases/tag/v0.5.0) in a virtual environment.
+Install the wheel from the [0.5.1 release](https://github.com/Zaden-A-Zeus/mailwisp/releases/tag/v0.5.1) in a virtual environment.
 
 ```sh
-python -m pip install https://github.com/Zaden-A-Zeus/mailwisp/releases/download/v0.5.0/mailwisp-0.5.0-py3-none-any.whl
+python -m pip install https://github.com/Zaden-A-Zeus/mailwisp/releases/download/v0.5.1/mailwisp-0.5.1-py3-none-any.whl
 ```
 
 ```python

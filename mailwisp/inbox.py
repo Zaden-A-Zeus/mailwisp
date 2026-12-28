@@ -8,14 +8,29 @@ import re
 import ssl
 from dataclasses import dataclass
 from email import policy
+from email.errors import (
+    FirstHeaderLineIsContinuationDefect,
+    MisplacedEnvelopeHeaderDefect,
+    MissingHeaderBodySeparatorDefect,
+)
 from email.parser import BytesHeaderParser
 from pathlib import Path
 
-from .eml import read_eml
+from .eml import HEADER_ERRORS, UnreadableEmail, _read_eml, _subject
 from .profile import mailbox, sender_identity
 
 GMAIL = "imap.gmail.com"
 MAX_POOL = 500
+IMAP_HEADER_LIMIT = 16384
+_IDENTITY_LIMIT = 4096
+_BOUNDARY_DEFECTS = (
+    FirstHeaderLineIsContinuationDefect,
+    MisplacedEnvelopeHeaderDefect,
+    MissingHeaderBodySeparatorDefect,
+)
+# Mixed line endings occur in exports. A single CRLF is never a blank line.
+_BLANK_LINE = re.compile(rb"(?:\r\n|\r(?!\n)|\n)[\r\n]")
+_SPACED_FROM = re.compile(rb"(?:^|[\r\n])From[ \t]+:", re.IGNORECASE)
 
 
 def fingerprint(*parts):
@@ -42,21 +57,34 @@ class Message:
         sorter.learn(self.subject, self.body, folder, sender=self.sender)
 
 
-def _headers(raw):
-    msg = BytesHeaderParser(policy=policy.default).parsebytes(raw)
-    subject = str(msg.get("Subject", ""))[:512]
-    origins = msg.get_all("From", [])
-    sender = mailbox(origins[0]) if len(origins) == 1 else ""
-    if len(sender) > 320:
-        sender = ""
-    return subject, sender, str(msg.get("Message-ID", "")).strip()
+def _single_header(msg, name):
+    # Count raw occurrences before asking the email parser to decode a structured
+    # field. Never parse a huge field or accept the first of several identities.
+    values = [value for key, value in msg.raw_items() if key.lower() == name.lower()]
+    if len(values) != 1 or len(values[0]) > _IDENTITY_LIMIT:
+        return None
+    try:
+        return msg[name]
+    except HEADER_ERRORS:
+        return None
+
+
+def _metadata(msg, raw):
+    if any(isinstance(d, _BOUNDARY_DEFECTS) for d in msg.defects):
+        return "", ""
+    # The parser can treat "From :" as an mbox envelope, even between headers.
+    # Restrict this check to headers so quoted messages in the body don't count.
+    end = _BLANK_LINE.search(raw)
+    ambiguous = _SPACED_FROM.search(raw, 0, end.start() if end else len(raw))
+    sender = "" if ambiguous else mailbox(_single_header(msg, "From"))
+    mid = str(_single_header(msg, "Message-ID") or "").strip()
+    return sender if len(sender) <= 320 else "", mid
 
 
 def exported(path):
-    path = Path(path)
-    with path.open("rb") as f:
-        _, sender, mid = _headers(f.read(65536))
-    subject, body = read_eml(path)
+    msg, body, raw = _read_eml(path)
+    sender, mid = _metadata(msg, raw)
+    subject = _subject(msg)
     return Message(mid or fingerprint(subject, sender, body), subject, sender, body[:6000])
 
 
@@ -74,7 +102,11 @@ def from_directory(directory, limit=MAX_POOL):
         reverse=True,
     )
     for path in files[:limit]:
-        yield exported(path)
+        try:
+            item = exported(path)
+        except UnreadableEmail:
+            continue
+        yield item
 
 
 def recent(client, limit=150):
@@ -91,14 +123,24 @@ def recent(client, limit=150):
     for end in range(count, max(0, count - limit), -50):
         start = max(1, count - limit + 1, end - 49)
         status, data = client.fetch(
-            f"{start}:{end}", "(UID BODY.PEEK[HEADER.FIELDS (SUBJECT FROM MESSAGE-ID)]<0.16384>)"
+            f"{start}:{end}",
+            f"(UID BODY.PEEK[HEADER.FIELDS (SUBJECT FROM MESSAGE-ID)]<0.{IMAP_HEADER_LIMIT}>)",
         )
         if status != "OK":
             raise ValueError("The provider refused the header preview.")
         for row in data:
             if not isinstance(row, tuple) or not isinstance(row[1], bytes):
                 continue
-            subject, sender, mid = _headers(row[1])
+            raw = row[1]
+            # A partial response can end inside an address or before a second From.
+            if len(raw) >= IMAP_HEADER_LIMIT and not raw.endswith(b"\r\n\r\n"):
+                continue
+            try:
+                msg = BytesHeaderParser(policy=policy.default).parsebytes(raw)
+            except HEADER_ERRORS:
+                continue
+            subject = _subject(msg)[:512]
+            sender, mid = _metadata(msg, raw)
             sequence = int(row[0].split()[0])
             messages.append(
                 (sequence, Message(mid or fingerprint(subject, sender), subject, sender))

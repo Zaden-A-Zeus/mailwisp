@@ -6,8 +6,10 @@ import math
 import os
 import tempfile
 from email import policy
-from email.errors import HeaderParseError, ObsoleteHeaderDefect
+from email.errors import ObsoleteHeaderDefect
 from pathlib import Path
+
+from .eml import HEADER_ERRORS
 
 
 def mailbox(header):
@@ -29,7 +31,7 @@ def sender_identity(sender):
     if "@" in raw and len(raw) <= 2048 and raw.isprintable() and any(c in raw for c in "<>("):
         try:
             raw = mailbox(policy.default.header_factory("From", raw)) or raw
-        except (HeaderParseError, ValueError, IndexError, RecursionError):
+        except HEADER_ERRORS:
             pass
     return raw.casefold()
 

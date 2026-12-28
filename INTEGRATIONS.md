@@ -42,6 +42,14 @@ def onboard(client):
     launch("work.json", items=messages)
 ```
 
+The IMAP preview requests at most 16 KiB per message. If it reaches that limit without the final IMAP blank line (CRLF twice), Mailwisp skips the message. It may otherwise mistake part of an address for the sender or miss a second From field. This can leave fewer than the requested number of examples. No follow-up request is made.
+
+For local exports, Mailwisp checks the full header section within the existing 10 MiB file limit. Both adapters skip sender matching for duplicate From fields, ambiguous header boundaries, a space before the From colon or an address parser failure. To bound parsing time, Mailwisp ignores individual From and Message-ID values over 4 KiB.
+
+If the header boundary is ambiguous or the Message-ID is missing, duplicated, oversized or fails to parse, Mailwisp builds a key from the subject and sender. For local exports it also includes the plain-text body. Messages with the same fallback key count as one example during setup.
+
+If a file has an unsupported character set or the MIME parser fails, directory setup skips that file. Reading it individually with `--eml` or `read_eml` reports a decoding error. The size limit and file access errors still apply.
+
 Any other provider can supply `Message(key, subject, sender="", body="")` objects. Use stable, unique keys and consistent sender addresses. For classification without a terminal, call `message.predict(sorter)`. Sender features affect learned corrections only. The supplied classifier uses text.
 
 Use a bare address or a single named mailbox such as `"Smith, Jo" <jo@example.test>`. Mailwisp compares addresses case-insensitively and keeps plus tags and dots. The setup sampler, profile and evaluation baseline use the same rule. Pass a single address per message. IMAP and exported messages with multiple From addresses skip sender matching. A matching address does not verify who sent a message.
