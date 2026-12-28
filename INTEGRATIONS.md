@@ -92,6 +92,25 @@ The default training count is 50. Repeated message IDs and provided thread IDs a
 
 The report compares the model with the most frequent training folder and each sender's most frequent training folder. Ties favour the first observed folder. The sender rule falls back to the overall majority when the sender is absent or new. The unseen sender slice excludes missing addresses. The unflagged slice measures accuracy only where the model did not request review. Check its fraction before interpreting the score. Empty slices report null accuracy.
 
+### Evaluate custom folders
+
+If you started setup with your own list of folders, put the same `configure` object used by agent mode first in your private export. Use the original names and order. Choosing folders from later answers can bias the results.
+
+```jsonl
+{"op":"configure","folders":["Office","Home"]}
+{"id":"1","sender":"manager@example.test","subject":"Team meeting","folder":"Office"}
+{"id":"2","sender":"friend@example.test","subject":"Dinner plans","folder":"Home"}
+{"id":"3","sender":"manager@example.test","subject":"Meeting moved","folder":"Office"}
+```
+
+```sh
+mailwisp --evaluate --custom-only --train-count 2 < custom.jsonl
+```
+
+In Python use `mailwisp.evaluate(rows, train_count=2, custom_only=True)` with the same objects. The first object must contain only `op` and `folders`, with 2 to 40 distinct folder names. It does not count toward training. Every message must use one of those folders. Missing, repeated or invalid configuration stops the replay.
+
+The sorter starts with no learned weights and can withhold a suggestion even when the built-in classifier knows the subject. The sender and majority rules still apply. The fields `bundled`, `personalisation` and `unseen_sender_personalisation` are null because the original classifier may use entirely different folders.
+
 ### Did the lessons help?
 
 Compare `bundled` (the original classifier) with `mailwisp` (the classifier after training). Both score exactly the same messages. For example, if both score 8 out of 10, the lessons may still have changed which messages the sorter got right.
@@ -104,4 +123,4 @@ Here one mistake was fixed and one correct answer became a mistake. The four cou
 
 In Python, `base, personal = sorter.predict_pair(subject, body, sender=address)` returns two ordinary prediction dictionaries without updating the profile. The first uses the loaded model with no personal weights. The second matches `sorter.predict` including custom-only folder restrictions.
 
-A replay uses the built-in model plus learned corrections. It does not reconstruct custom-only mode, verify label quality or sort timestamps. The report omits message contents, IDs, addresses and folder names. Keep the original export private.
+A default replay uses the built-in model plus learned corrections. Neither mode verifies label quality or sorts timestamps. The report omits message contents, IDs, addresses and folder names. Keep the original export private.

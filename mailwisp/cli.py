@@ -115,15 +115,23 @@ def main(argv=None):
     parser.add_argument(
         "--train-count", type=int, help="First N distinct examples for --evaluate (default 50)"
     )
+    parser.add_argument(
+        "--custom-only",
+        action="store_true",
+        help="For --evaluate, use only the folders in a leading configure object",
+    )
     args = parser.parse_args(argv)
     if args.train_count is not None and not args.evaluate:
         parser.error("--train-count requires --evaluate")
+    if args.custom_only and not args.evaluate:
+        parser.error("--custom-only requires --evaluate")
     if args.evaluate:
         if args.profile or args.learn is not None or args.model or args.eml_dir:
             parser.error("--evaluate uses only labelled JSON Lines and a fresh bundled model")
         try:
             count = args.train_count if args.train_count is not None else GOAL
-            print(json.dumps(evaluate(json_rows(sys.stdin), count), indent=2))
+            report = evaluate(json_rows(sys.stdin), count, custom_only=args.custom_only)
+            print(json.dumps(report, indent=2))
         except ValueError as exc:
             parser.error(str(exc))
         return 0
