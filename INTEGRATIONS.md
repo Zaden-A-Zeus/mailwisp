@@ -102,6 +102,28 @@ The default training count is 50. Repeated message IDs and provided thread IDs a
 
 The report compares the model with the most frequent training folder and each sender's most frequent training folder. Ties favour the first observed folder. The sender rule falls back to the overall majority when the sender is absent or new. The unseen sender slice excludes missing addresses. The unflagged slice measures accuracy only where the model did not request review. Check its fraction before interpreting the score. Empty slices report null accuracy.
 
+### Compare two lesson counts
+
+Use `--compare-after` to see whether extra lessons help on the same test messages. Try this with the four examples above.
+
+```sh
+mailwisp --evaluate --train-count 2 --compare-after 1 < labelled.jsonl
+```
+
+Mailwisp keeps a copy of the learned weights after one lesson, continues training through the second, then scores both versions on messages three and four. Running twice with different training counts would change the test set. The comparison takes one pass over the input, uses extra memory for the earlier weights and writes no profile.
+
+For a larger export, use `mailwisp.evaluate(rows, train_count=50, compare_after=10)` in Python. The comparison count must be a positive integer smaller than the training count. Both count distinct training messages after duplicate removal. This also works with `--custom-only` or `custom_only=True`. The initial folder list is shared and does not count as a lesson.
+
+The optional `lesson_comparison` object includes `compare_after` and three overlapping groups.
+
+* `all` includes every scored message.
+* `earlier_folders` includes messages whose expected folder appeared in the first lessons through the comparison count. Listing a folder during configuration does not teach it.
+* `unseen_senders` includes senders absent from the entire training set. Missing senders are excluded.
+
+Each group has `before` and `after` scores plus `impact` counts for `helped`, `hurt`, `both_correct` and `both_wrong`. For example, check `lesson_comparison.earlier_folders.impact.hurt` to see how often a correct suggestion for an earlier folder became wrong. A withheld suggestion counts as wrong. A single comparison measures the combined effect of the intervening lessons.
+
+The two `unflagged_before` and `unflagged_after` scores each cover only the predictions that version left unflagged. Their totals and the messages they cover may differ. Empty groups have null accuracy. Omit the option to keep the original report format.
+
 ### Evaluate custom folders
 
 If you started setup with your own list of folders, put the same `configure` object used by agent mode first in your private export. Use the original names and order. Choosing folders from later answers can bias the results.

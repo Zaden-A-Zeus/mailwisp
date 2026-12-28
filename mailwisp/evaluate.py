@@ -2,6 +2,7 @@
 
 import json
 from collections import Counter, defaultdict
+from copy import copy
 from dataclasses import asdict, dataclass
 
 from .core import Sorter, features, message
@@ -53,23 +54,59 @@ class Impact:
             self.both_wrong += 1
 
 
-def evaluate(rows, train_count=GOAL, *, custom_only=False):
+class _Comparison:
+    """Compare two training budgets on the same held-out examples."""
+
+    def __init__(self):
+        self.impact = Impact()
+        self.unflagged = Counter()
+        self.unflagged_correct = Counter()
+
+    def record(self, before, after, expected):
+        self.impact.record(before["folder"] == expected, after["folder"] == expected)
+        for stage, prediction in (("before", before), ("after", after)):
+            if not prediction["review"]:
+                self.unflagged[stage] += 1
+                self.unflagged_correct[stage] += prediction["folder"] == expected
+
+    def report(self):
+        impact = asdict(self.impact)
+        total = sum(impact.values())
+        return {
+            "before": _score(self.impact.both_correct + self.impact.hurt, total),
+            "after": _score(self.impact.both_correct + self.impact.helped, total),
+            "impact": impact,
+            "unflagged_before": _score(self.unflagged_correct["before"], self.unflagged["before"]),
+            "unflagged_after": _score(self.unflagged_correct["after"], self.unflagged["after"]),
+        }
+
+
+def evaluate(rows, train_count=GOAL, *, custom_only=False, compare_after=None):
     """Fit on the first N distinct messages and score later ones without updating.
 
     Input order determines the time split. When supplied, thread_id restricts
     evaluation and training to one example per conversation across the stream.
     With custom_only=True, the first object must be a configure request with
     the original folder list. That object does not count as a training example.
+    Set compare_after to an earlier lesson count to score that snapshot on
+    exactly the same test messages, without moving the training boundary.
     """
     if type(train_count) is not int or train_count < 1:
         raise ValueError("The training count must be a positive integer.")
     if type(custom_only) is not bool:
         raise ValueError("custom_only must be a boolean.")
+    if compare_after is not None and (
+        type(compare_after) is not int or not 1 <= compare_after < train_count
+    ):
+        raise ValueError(
+            "The comparison count must be a positive integer below the training count."
+        )
     ids, threads = set(), set()
     by_sender = defaultdict(Counter)
     folders, counts = Counter(), Counter()
     impact, new_sender_impact = Impact(), Impact()
     model = Sorter()
+    earlier = None
     records = enumerate(rows, 1)
     if custom_only:
         _, config = next(records, (None, None))
@@ -106,6 +143,12 @@ def evaluate(rows, train_count=GOAL, *, custom_only=False):
             if sender:
                 by_sender[sender][folder] += 1
             counts["trained"] += 1
+            if counts["trained"] == compare_after:
+                # Share the read-only classifier, isolate the learned weights.
+                earlier = copy(model)
+                earlier.profile = model.profile.copy()
+                early_folders = set(folders)
+                overall, retention, unfamiliar = _Comparison(), _Comparison(), _Comparison()
             continue
         new_sender = bool(sender) and sender not in by_sender
         if custom_only:
@@ -116,6 +159,13 @@ def evaluate(rows, train_count=GOAL, *, custom_only=False):
             if new_sender:
                 new_sender_impact.record(base["folder"] == folder, prediction["folder"] == folder)
         correct = prediction["folder"] == folder
+        if earlier is not None:
+            before = item.predict(earlier)
+            overall.record(before, prediction, folder)
+            if folder in early_folders:
+                retention.record(before, prediction, folder)
+            if new_sender:
+                unfamiliar.record(before, prediction, folder)
         majority = folders.most_common(1)[0][0]
         baseline = by_sender[sender].most_common(1)[0][0] if sender in by_sender else majority
         counts["tested"] += 1
@@ -135,7 +185,7 @@ def evaluate(rows, train_count=GOAL, *, custom_only=False):
         raise ValueError(
             f"Provide more than {train_count} distinct examples or reduce --train-count."
         )
-    return {
+    report = {
         "trained": counts["trained"],
         "skipped_duplicates": counts["skipped"],
         "mailwisp": _score(counts["correct"], n),
@@ -150,6 +200,14 @@ def evaluate(rows, train_count=GOAL, *, custom_only=False):
         "no_suggestion": counts["no_suggestion"],
         "unseen_folder": counts["unseen_folder"],
     }
+    if earlier is not None:
+        report["lesson_comparison"] = {
+            "compare_after": compare_after,
+            "all": overall.report(),
+            "earlier_folders": retention.report(),
+            "unseen_senders": unfamiliar.report(),
+        }
+    return report
 
 
 def json_rows(stream):

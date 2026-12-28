@@ -25,10 +25,10 @@ Setup saves each choice in `~/.mailwisp/profile.json` unless you choose practice
 
 ## Use it in Python
 
-Install the wheel from the [0.5.1 release](https://github.com/Zaden-A-Zeus/mailwisp/releases/tag/v0.5.1) in a virtual environment.
+Install the wheel from the [0.6.0 release](https://github.com/Zaden-A-Zeus/mailwisp/releases/tag/v0.6.0) in a virtual environment.
 
 ```sh
-python -m pip install https://github.com/Zaden-A-Zeus/mailwisp/releases/download/v0.5.1/mailwisp-0.5.1-py3-none-any.whl
+python -m pip install https://github.com/Zaden-A-Zeus/mailwisp/releases/download/v0.6.0/mailwisp-0.6.0-py3-none-any.whl
 ```
 
 ```python
@@ -78,6 +78,8 @@ The built-in folders are `events`, `finance`, `hiring`, `newsletter`, `personal`
 ## Check whether personalisation helps
 
 After setup, press `t` and choose a folder for each of up to ten remaining messages. Mailwisp hides its prediction until scoring is complete and reports how often it agreed with you. When you start with the built-in folders, the check also tells you how many mistakes your lessons fixed and how many they introduced. Your saved profile stays unchanged.
+
+Did the last 40 lessons help? Run `mailwisp --evaluate --compare-after 10 < labelled.jsonl` to [compare 10 and 50 lessons](https://github.com/Zaden-A-Zeus/mailwisp/blob/main/INTEGRATIONS.md#compare-two-lesson-counts) on the same later messages. Check how many mistakes the extra lessons fixed or introduced, including for unfamiliar senders and folders taught early.
 
 Already have a labelled export? Run `mailwisp --evaluate < labelled.jsonl`. It learns from the first 50 distinct examples in memory and scores the rest against the original model and two simple rules. Check `personalisation` for gains and losses across all scored messages and `unseen_sender_personalisation` for senders absent from training. The report contains aggregate results only. See the [evaluation guide](https://github.com/Zaden-A-Zeus/mailwisp/blob/main/INTEGRATIONS.md#evaluate-a-labelled-export) for the input format and limitations.
 

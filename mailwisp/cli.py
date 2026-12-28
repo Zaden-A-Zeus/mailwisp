@@ -116,6 +116,12 @@ def main(argv=None):
         "--train-count", type=int, help="First N distinct examples for --evaluate (default 50)"
     )
     parser.add_argument(
+        "--compare-after",
+        type=int,
+        metavar="N",
+        help="Also score the first N lessons on the same test set (0 < N < --train-count)",
+    )
+    parser.add_argument(
         "--custom-only",
         action="store_true",
         help="For --evaluate, use only the folders in a leading configure object",
@@ -123,6 +129,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.train_count is not None and not args.evaluate:
         parser.error("--train-count requires --evaluate")
+    if args.compare_after is not None and not args.evaluate:
+        parser.error("--compare-after requires --evaluate")
     if args.custom_only and not args.evaluate:
         parser.error("--custom-only requires --evaluate")
     if args.evaluate:
@@ -130,7 +138,12 @@ def main(argv=None):
             parser.error("--evaluate uses only labelled JSON Lines and a fresh bundled model")
         try:
             count = args.train_count if args.train_count is not None else GOAL
-            report = evaluate(json_rows(sys.stdin), count, custom_only=args.custom_only)
+            report = evaluate(
+                json_rows(sys.stdin),
+                count,
+                custom_only=args.custom_only,
+                compare_after=args.compare_after,
+            )
             print(json.dumps(report, indent=2))
         except ValueError as exc:
             parser.error(str(exc))
