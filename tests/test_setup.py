@@ -158,3 +158,142 @@ class SetupTests(unittest.TestCase):
             [json.loads(x)["ok"] for x in out.getvalue().splitlines()], [False, True, True]
         )
         self.assertFalse(self.path.exists())
+
+    def test_failed_label_can_retry_without_learning_twice(self):
+        model = Sorter()
+        session = Session(model, self.path)
+        session.label(Message("a", "Team meeting"), "Work")
+        before = self.path.read_bytes()
+        original = model.profile
+        item = Message("b", "Invoice due")
+        prediction = item.predict(model)
+
+        def partial_write(data, dest, **kwargs):
+            dest.write('{"weights":')
+            raise OSError("disk full")
+
+        with patch("mailwisp.profile.json.dump", side_effect=partial_write):
+            with self.assertRaises(OSError):
+                session.label(item, "Expenses")
+        self.assertIs(model.profile, original)
+        self.assertEqual(item.predict(model), prediction)
+        self.assertEqual(session.count, 1)
+        self.assertEqual(len(session.history), 1)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertEqual(list(self.path.parent.iterdir()), [self.path])
+        session.label(item, "Expenses")
+        self.assertEqual(session.count, 2)
+        self.assertEqual(item.predict(Sorter(profile=self.path))["folder"], "Expenses")
+        self.assertEqual(session.undo(), item)
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_failed_configure_preserves_original_folder_mode(self):
+        session = Session(Sorter(), self.path)
+        with patch("mailwisp.profile.os.replace", side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                session.configure(["One", "Two"])
+        self.assertFalse(session.status()["custom_only"])
+        self.assertFalse(self.path.exists())
+        session.label(Message("a", "Test"), "Other")
+        session.undo()
+        self.assertFalse(session.status()["custom_only"])
+        session.configure(["Work", "Home"])
+        self.assertEqual(Sorter(profile=self.path).profile.folders, ["Work", "Home"])
+
+    def test_failed_undo_keeps_latest_lesson_and_allows_retry(self):
+        session = Session(Sorter(), self.path)
+        session.configure(["Work", "Home"])
+        session.label(Message("a", "Team meeting"), "Work")
+        first = self.path.read_bytes()
+        item = Message("b", "Dinner plans")
+        session.label(item, "Home")
+        both = self.path.read_bytes()
+        with patch("mailwisp.profile.os.replace", side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                session.undo()
+        self.assertEqual(self.path.read_bytes(), both)
+        self.assertEqual(session.count, 2)
+        self.assertEqual(item.predict(session.model)["folder"], "Home")
+        self.assertEqual(session.undo(), item)
+        self.assertEqual(self.path.read_bytes(), first)
+
+    def test_resumed_profile_isolated_on_failed_correction(self):
+        item = Message("a", "Invoice due")
+        Session(Sorter(), self.path).label(item, "Accounts")
+        session = Session(Sorter(profile=self.path), self.path)
+        previous = self.path.read_bytes()
+        correction = Message("b", item.subject)
+        with patch("mailwisp.profile.os.replace", side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                session.label(correction, "Other")
+        self.assertEqual(item.predict(session.model)["folder"], "Accounts")
+        self.assertEqual(session.history, [])
+        session.label(correction, "Other")
+        self.assertEqual(item.predict(session.model)["folder"], "Other")
+        session.undo()
+        self.assertEqual(self.path.read_bytes(), previous)
+
+    def agent_with_write_errors(self, requests, failures):
+        data = "".join(json.dumps(r) + "\n" for r in requests)
+        replace = os.replace
+        attempts = 0
+
+        def replace_with_failures(src, dst):
+            nonlocal attempts
+            attempts += 1
+            if attempts in failures:
+                raise OSError("confidential path")
+            return replace(src, dst)
+
+        with (
+            patch("mailwisp.profile.os.replace", side_effect=replace_with_failures),
+            patch("sys.stdin", io.StringIO(data)),
+            redirect_stdout(io.StringIO()) as out,
+        ):
+            self.assertEqual(main(["--agent", "--profile", str(self.path)]), 1)
+        self.assertNotIn("confidential", out.getvalue())
+        self.assertNotIn("Private", out.getvalue())
+        return [json.loads(line) for line in out.getvalue().splitlines()]
+
+    def test_agent_save_error_is_private_and_retryable(self):
+        row = {"op": "label", "id": "a", "subject": "Private", "folder": "Work", "confirmed": True}
+        requests = [row, {"op": "status"}, dict(row, op="suggest"), row]
+        replies = self.agent_with_write_errors(requests, {1})
+        self.assertEqual([r["ok"] for r in replies], [False, True, True, True])
+        self.assertEqual([r["labelled"] for r in replies], [0, 0, 0, 1])
+        self.assertFalse(replies[2]["seen"])
+        self.assertIn("save profile", replies[0]["error"])
+        self.assertEqual(len(Sorter(profile=self.path).profile.lessons), 1)
+
+    def test_agent_retries_configure_and_undo(self):
+        configure = {"op": "configure", "folders": ["Studio", "Travel"]}
+        label = {
+            "op": "label",
+            "id": "a",
+            "subject": "Private",
+            "folder": "Studio",
+            "confirmed": True,
+        }
+        suggest = dict(label, op="suggest")
+        undo = {"op": "undo"}
+        replies = self.agent_with_write_errors(
+            [configure, configure, label, undo, suggest, undo, suggest], {1, 4}
+        )
+        self.assertEqual([r["ok"] for r in replies], [False, True, True, False, True, True, True])
+        self.assertFalse(replies[0]["custom_only"])
+        self.assertNotIn("Studio", replies[0]["folders"])
+        self.assertEqual(replies[1]["folders"], configure["folders"])
+        self.assertEqual(replies[3]["labelled"], 1)
+        self.assertTrue(replies[4]["seen"])
+        self.assertEqual(replies[5]["labelled"], 0)
+        self.assertFalse(replies[6]["seen"])
+        self.assertFalse(Sorter(profile=self.path).profile.lessons)
+
+    def test_agent_missing_directory_keeps_path_private(self):
+        self.path = self.path.parent / "confidential" / "profile.json"
+        row = {"op": "label", "id": "a", "subject": "Private", "folder": "Work", "confirmed": True}
+        (reply,) = self.agent_with_write_errors([row], set())
+        self.assertFalse(reply["ok"])
+        self.assertIn("save profile", reply["error"])
+        self.assertEqual(reply["labelled"], 0)
+        self.assertFalse(self.path.exists())

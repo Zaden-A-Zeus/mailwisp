@@ -3,6 +3,7 @@
 import copy
 import json
 import sys
+from contextlib import contextmanager
 
 from .inbox import Message
 from .profile import validate_folders
@@ -14,7 +15,7 @@ class Session:
     def __init__(self, model, path):
         self.model = model
         self.path = path
-        self.start = copy.deepcopy(model.profile)
+        self.start = model.profile.copy()
         self.history = []
 
     @property
@@ -30,31 +31,40 @@ class Session:
         if self.path is not None:
             self.model.save_profile(self.path)
 
+    @contextmanager
+    def _edit(self, base):
+        """Stage changes privately. Share the read-only classifier, not the profile."""
+        draft = copy.copy(self.model)
+        draft.profile = base.copy()
+        yield draft
+        if self.path is not None:
+            draft.save_profile(self.path)
+        self.model.profile = draft.profile
+
     def configure(self, folders):
         if self.count or self.model.profile.weights:
             raise ValueError("Use a fresh profile to change folder mode.")
         validate_folders(folders)
-        self.model.profile.folders = list(folders)
-        self.start = copy.deepcopy(self.model.profile)
-        self.save()
+        with self._edit(self.model.profile) as draft:
+            draft.profile.folders = list(folders)
+        self.start = self.model.profile.copy()
 
     def label(self, item, folder):
         if item.identity in self.model.profile.lessons:
             raise ValueError("Message already labelled.")
-        item.teach(self.model, folder)
-        self.model.profile.lessons[item.identity] = folder.strip()
+        with self._edit(self.model.profile) as draft:
+            item.teach(draft, folder)
+            draft.profile.lessons[item.identity] = folder.strip()
         self.history.append((item, folder))
-        self.save()
 
     def undo(self):
         if not self.history:
             raise ValueError("Nothing to undo in this session.")
+        with self._edit(self.start) as draft:
+            for prev, folder in self.history[:-1]:
+                prev.teach(draft, folder)
+                draft.profile.lessons[prev.identity] = folder.strip()
         item, _ = self.history.pop()
-        self.model.profile = copy.deepcopy(self.start)
-        for prev, folder in self.history:
-            prev.teach(self.model, folder)
-            self.model.profile.lessons[prev.identity] = folder.strip()
-        self.save()
         return item
 
     def status(self):
@@ -108,6 +118,13 @@ def agent(session):
             continue
         try:
             reply = dispatch(session, json.loads(line))
+        except OSError:
+            reply = {
+                "ok": False,
+                "error": "Could not save profile. Check storage and retry.",
+                **session.status(),
+            }
+            failed = True
         except (ValueError, KeyError, TypeError, RecursionError):
             reply = {
                 "ok": False,

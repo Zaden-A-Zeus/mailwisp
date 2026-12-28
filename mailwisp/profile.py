@@ -104,6 +104,14 @@ class Profile:
             ):
                 raise ValueError("Invalid profile weights")
 
+    def copy(self):
+        """Isolate mutable containers while sharing immutable strings and numbers."""
+        result = Profile()
+        result.weights = {key: row.copy() for key, row in self.weights.items()}
+        result.lessons = self.lessons.copy()
+        result.folders = self.folders.copy()
+        return result
+
     def apply(self, x, scores):
         hits = 0
         for key, value in x.items():
@@ -152,5 +160,6 @@ class Profile:
                     separators=(",", ":"),
                 )
             os.replace(tmp.name, path)
-        finally:
+        except BaseException:
             Path(tmp.name).unlink(missing_ok=True)
+            raise

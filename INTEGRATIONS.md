@@ -67,7 +67,11 @@ Run `mailwisp --agent --profile work.json` in a private directory. Send one JSON
 * `label` requires a stable string ID, message fields, a folder and explicit `confirmed: true`. Resend the same subject, sender and optional body used for the suggestion. The caller is responsible for obtaining confirmation. Never infer it from a suggestion. Repeated IDs are rejected.
 * `undo` reverses the latest accepted label in this process. Exiting clears the undo history. A saved profile still resumes progress.
 
-Invalid requests produce `ok: false` without echoing the message. Processing continues and the final exit code is 1 if any row failed. Startup and file errors stop the command. Use a dedicated local profile path, never a path supplied by email content.
+Invalid requests produce `ok: false` without echoing the message. A failed profile write also returns `ok: false` with the last saved progress. The agent keeps running and exits with code 1 if any row failed. Startup and input errors stop the command. Use a dedicated local profile path, never a path supplied by email content.
+
+Wait for each reply before sending another change. If saving fails, restore write access or free disk space and retry the same request in the same session. A failed `label` leaves its ID available and a failed `undo` leaves that lesson in the undo history. Sending `undo` after a failed `label` would undo the last successful label.
+
+In Python, `Session.configure`, `Session.label` and `Session.undo` raise the storage error and retain the previous profile if saving fails. Successful changes replace the profile object. Keep the sorter and read `sorter.profile` after each change to see the current state. Use only one writer per profile.
 
 ## Evaluate a labelled export
 
