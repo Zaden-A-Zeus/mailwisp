@@ -2,6 +2,7 @@
 
 import json
 from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass
 
 from .core import Sorter, features, message
 from .inbox import Message, fingerprint
@@ -32,6 +33,26 @@ def _score(correct, total):
     }
 
 
+@dataclass
+class Impact:
+    """Paired outcomes for a fixed set of examples, without retaining labels."""
+
+    helped: int = 0
+    hurt: int = 0
+    both_correct: int = 0
+    both_wrong: int = 0
+
+    def record(self, base_correct, personal_correct):
+        if base_correct and personal_correct:
+            self.both_correct += 1
+        elif base_correct:
+            self.hurt += 1
+        elif personal_correct:
+            self.helped += 1
+        else:
+            self.both_wrong += 1
+
+
 def evaluate(rows, train_count=GOAL):
     """Fit on the first N distinct messages and score later ones without updating.
 
@@ -43,6 +64,7 @@ def evaluate(rows, train_count=GOAL):
     ids, threads = set(), set()
     by_sender = defaultdict(Counter)
     folders, counts = Counter(), Counter()
+    impact, new_sender_impact = Impact(), Impact()
     model = Sorter()
     for number, row in enumerate(rows, 1):
         item, folder, thread = _example(row, number)
@@ -63,8 +85,10 @@ def evaluate(rows, train_count=GOAL):
                 by_sender[sender][folder] += 1
             counts["trained"] += 1
             continue
-        prediction = item.predict(model)
+        base, prediction = model.predict_pair(item.subject, item.body, sender=item.sender)
+        base_correct = base["folder"] == folder
         correct = prediction["folder"] == folder
+        impact.record(base_correct, correct)
         majority = folders.most_common(1)[0][0]
         baseline = by_sender[sender].most_common(1)[0][0] if sender in by_sender else majority
         counts["tested"] += 1
@@ -77,6 +101,7 @@ def evaluate(rows, train_count=GOAL):
             counts["unflagged"] += 1
             counts["unflagged_correct"] += correct
         if sender and sender not in by_sender:
+            new_sender_impact.record(base_correct, correct)
             counts["new_sender"] += 1
             counts["new_sender_correct"] += correct
     n = counts["tested"]
@@ -88,6 +113,9 @@ def evaluate(rows, train_count=GOAL):
         "trained": counts["trained"],
         "skipped_duplicates": counts["skipped"],
         "mailwisp": _score(counts["correct"], n),
+        "bundled": _score(impact.both_correct + impact.hurt, n),
+        "personalisation": asdict(impact),
+        "unseen_sender_personalisation": asdict(new_sender_impact),
         "most_frequent_folder": _score(counts["majority"], n),
         "sender_rule": _score(counts["sender_rule"], n),
         "unseen_senders": _score(counts["new_sender_correct"], counts["new_sender"]),

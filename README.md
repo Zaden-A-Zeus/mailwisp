@@ -25,10 +25,10 @@ Setup saves each choice in `~/.mailwisp/profile.json` unless you choose practice
 
 ## Use it in Python
 
-Install the wheel from the [0.3.1 release](https://github.com/Zaden-A-Zeus/mailwisp/releases/tag/v0.3.1) in a virtual environment.
+Install the wheel from the [0.4.0 release](https://github.com/Zaden-A-Zeus/mailwisp/releases/tag/v0.4.0) in a virtual environment.
 
 ```sh
-python -m pip install https://github.com/Zaden-A-Zeus/mailwisp/releases/download/v0.3.1/mailwisp-0.3.1-py3-none-any.whl
+python -m pip install https://github.com/Zaden-A-Zeus/mailwisp/releases/download/v0.4.0/mailwisp-0.4.0-py3-none-any.whl
 ```
 
 ```python
@@ -43,10 +43,11 @@ sorter.learn(subject, body, "Studio expenses")
 sorter.save_profile("studio.json")
 
 personal = Sorter(profile="studio.json")
-print(personal.predict(subject, body)["folder"])  # Studio expenses
+base, updated = personal.predict_pair(subject, body)
+print(base["folder"], updated["folder"])  # finance Studio expenses
 ```
 
-Load a sorter once and reuse it. Each `learn` updates a separate linear model in memory. Only `save_profile` writes it to disk, replacing the destination. An example can change future suggestions for similar text.
+Load a sorter once and reuse it. Each `learn` updates a separate linear model in memory. Only `save_profile` writes it to disk, replacing the destination. Use `predict` for a single suggestion or `predict_pair` to see the original model and the personalised result side by side. Both predictions share one pass through the base classifier.
 
 ## Use it in a pipeline
 
@@ -76,9 +77,9 @@ The built-in folders are `events`, `finance`, `hiring`, `newsletter`, `personal`
 
 ## Check whether personalisation helps
 
-After setup, press `t` and choose a folder for each of up to ten remaining messages. Mailwisp hides its prediction until scoring is complete and reports how often it agreed with you. This check leaves your saved profile unchanged.
+After setup, press `t` and choose a folder for each of up to ten remaining messages. Mailwisp hides its prediction until scoring is complete and reports how often it agreed with you. When you start with the built-in folders, the check also tells you how many mistakes your lessons fixed and how many they introduced. Your saved profile stays unchanged.
 
-Already have a labelled export? Run `mailwisp --evaluate < labelled.jsonl`. It learns from the first 50 distinct examples in memory and scores the rest against two simple rules. The report contains aggregate results only. See the [evaluation guide](https://github.com/Zaden-A-Zeus/mailwisp/blob/main/INTEGRATIONS.md#evaluate-a-labelled-export) for the input format and limitations.
+Already have a labelled export? Run `mailwisp --evaluate < labelled.jsonl`. It learns from the first 50 distinct examples in memory and scores the rest against the original model and two simple rules. Check `personalisation` for gains and losses across all scored messages and `unseen_sender_personalisation` for senders absent from training. The report contains aggregate results only. See the [evaluation guide](https://github.com/Zaden-A-Zeus/mailwisp/blob/main/INTEGRATIONS.md#evaluate-a-labelled-export) for the input format and limitations.
 
 ## Research question
 

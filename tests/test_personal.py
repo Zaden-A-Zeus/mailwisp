@@ -36,6 +36,28 @@ class PersonalTests(unittest.TestCase):
         self.assertEqual(model.predict("fluffex", "nebulon")["folder"], "Side projects")
         self.assertIsNone(model.predict("zyxxy")["folder"])
 
+    def test_paired_predictions_match_independent_sorters_with_one_scoring_pass(self):
+        base, model = Sorter(), Sorter()
+        model.learn("", "", "Bookings", sender="travel@example.test")
+        for subject, sender in [
+            ("", "travel@example.test"),
+            ("", "new@example.test"),
+            ("Invoice due", "travel@example.test"),
+            ("Flight confirmation to Perth", ""),
+        ]:
+            expected = base.predict(subject), model.predict(subject, sender=sender)
+            with patch.object(model, "scores", wraps=model.scores) as scores:
+                self.assertEqual(model.predict_pair(subject, sender=sender), expected)
+                scores.assert_called_once_with(subject, "")
+
+    def test_pair_keeps_custom_only_abstention(self):
+        model = Sorter()
+        model.profile.folders = ["Work", "Home"]
+        base, personal = model.predict_pair("Invoice due")
+        self.assertEqual(base["folder"], "finance")
+        self.assertIsNone(personal["folder"])
+        self.assertEqual(personal, model.predict("Invoice due"))
+
     def test_invalid_teaching(self):
         model = Sorter()
         with self.assertRaises(ValueError):

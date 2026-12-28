@@ -9,6 +9,7 @@ import warnings
 from pathlib import Path
 
 from .core import Sorter
+from .evaluate import Impact
 from .inbox import GMAIL, Message, connect, from_directory, varied
 from .setup import GOAL, Session
 
@@ -168,6 +169,7 @@ def show_folders(session):
 def check_suggestions(session, pending):
     """Ask first, then score. Do not update the model or profile."""
     checked = matched = unflagged = wrong_unflagged = 0
+    impact = Impact()
     for item in pending[:10]:
         title("Check suggestions   /   no changes saved")
         print("Choose a folder before seeing the prediction. No training.")
@@ -184,8 +186,15 @@ def check_suggestions(session, pending):
             break
         if answer == "s":
             continue
-        prediction = item.predict(session.model)
-        correct = prediction["folder"] == session.choices[int(answer) - 1]
+        expected = session.choices[int(answer) - 1]
+        if session.model.profile.folders:
+            prediction = item.predict(session.model)
+        else:
+            base, prediction = session.model.predict_pair(
+                item.subject, item.body, sender=item.sender
+            )
+            impact.record(base["folder"] == expected, prediction["folder"] == expected)
+        correct = prediction["folder"] == expected
         checked += 1
         matched += correct
         unflagged += not prediction["review"]
@@ -193,6 +202,9 @@ def check_suggestions(session, pending):
     title("Results   /   no changes saved")
     if checked:
         print(f"Matched {matched} of {checked} choices.")
+        if not session.model.profile.folders:
+            print(f"Without your lessons, the model matched {impact.both_correct + impact.hurt}.")
+            print(f"Your lessons helped on {impact.helped} and hurt on {impact.hurt}.")
         print(f"{wrong_unflagged} mistakes among {unflagged} suggestions without a review flag.")
         print("Small samples can be misleading. Keep reviewing important messages.")
     else:

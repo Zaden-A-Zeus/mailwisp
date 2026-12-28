@@ -11,7 +11,7 @@ from mailwisp import Message, Session, Sorter, recent
 from mailwisp.cli import main
 from mailwisp.inbox import from_directory, varied
 from mailwisp.setup import dispatch
-from mailwisp.tui import examples, launch, safe
+from mailwisp.tui import check_suggestions, examples, launch, safe
 
 
 class InboxTests(unittest.TestCase):
@@ -96,6 +96,23 @@ class SetupTests(unittest.TestCase):
         output = self.wizard(["t", "0", "1", "s", "q"])
         self.assertIn("of 1 choices", output)
         self.assertNotIn("Suggested   ", output)
+        self.assertNotIn("Without your lessons", output)
+        self.assertEqual(self.path.read_bytes(), original)
+
+    def test_blind_check_compares_only_answered_messages(self):
+        session = Session(Sorter(), self.path)
+        session.label(Message("1", "Invoice due"), "Project")
+        original = self.path.read_bytes()
+        answers = [str(session.choices.index(name) + 1) for name in ("Project", "finance")]
+        items = [Message(str(i), "Invoice due") for i in range(2, 6)]
+        with (
+            patch("builtins.input", side_effect=["s", *answers, "q"]),
+            redirect_stdout(io.StringIO()) as out,
+        ):
+            check_suggestions(session, items)
+        self.assertIn("Matched 1 of 2 choices", out.getvalue())
+        self.assertIn("Without your lessons, the model matched 1.", out.getvalue())
+        self.assertIn("helped on 1 and hurt on 1", out.getvalue())
         self.assertEqual(self.path.read_bytes(), original)
 
     def test_custom_folders_persist(self):

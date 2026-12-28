@@ -9,6 +9,8 @@ Run `mailwisp` or `python3 mailwisp.pyz` in a private terminal. With redirected 
 3. Label 50 distinct messages. Mailwisp shows different subjects and senders first. Type a number and press Enter, or accept a suggestion with Enter. Use `+` to add a new folder in built-in mode, `s` to skip, `u` to undo the last label in this session and `q` to stop. Skips do not count and may appear again later.
 4. Review suggestions for up to ten remaining messages. Reopening a completed profile lets you press Enter for a preview or t for a blind check. The check asks you for folder choices and scores them without teaching the model. Skipped examples do not count. The check excludes message IDs in the setup history, but can include similar subjects or messages used by other training methods. Use `--preview` at any time to see ten recent messages without learning. No action in this flow changes the mailbox.
 
+With the built-in folders, the blind check compares your answers with predictions before and after applying your lessons. Custom-only mode omits that comparison because its folder choices can differ entirely from the original model.
+
 The default guided profile is `~/.mailwisp/profile.json`. Each confirmed label is saved immediately. Use separate paths for separate inboxes. Reopen with the same path and source to continue. If fewer than 50 messages are available, resume when more arrive. A profile from version 0.1 keeps its weights and starts the progress counter at zero.
 
 ```sh
@@ -85,5 +87,17 @@ mailwisp --evaluate --train-count 2 < labelled.jsonl
 The default training count is 50. Repeated message IDs and provided thread IDs are skipped across the whole stream. The first N retained messages teach a fresh copy of the bundled model. The rest are scored in order without further learning. The command ignores no labels and counts a missing prediction as an error. It does not read or write a profile. The Python equivalent is `mailwisp.evaluate(rows, train_count=50)` for an iterable of dictionaries.
 
 The report compares the model with the most frequent training folder and each sender's most frequent training folder. Ties favour the first observed folder. The sender rule falls back to the overall majority when the sender is absent or new. The unseen sender slice excludes missing addresses. The unflagged slice measures accuracy only where the model did not request review. Check its fraction before interpreting the score. Empty slices report null accuracy.
+
+### Did the lessons help?
+
+Compare `bundled` (the original classifier) with `mailwisp` (the classifier after training). Both score exactly the same messages. For example, if both score 8 out of 10, the lessons may still have changed which messages the sorter got right.
+
+```json
+{"personalisation": {"helped": 1, "hurt": 1, "both_correct": 7, "both_wrong": 1}}
+```
+
+Here one mistake was fixed and one correct answer became a mistake. The four counts sum to the number of scored messages. A missing suggestion counts as wrong, including when neither model suggests a folder. The same four counts under `unseen_sender_personalisation` cover only messages from senders absent from training. Missing senders are excluded from that group. All four counts are zero for an empty group.
+
+In Python, `base, personal = sorter.predict_pair(subject, body, sender=address)` returns two ordinary prediction dictionaries without updating the profile. The first uses the loaded model with no personal weights. The second matches `sorter.predict` including custom-only folder restrictions.
 
 A replay uses the built-in model plus learned corrections. It does not reconstruct custom-only mode, verify label quality or sort timestamps. The report omits message contents, IDs, addresses and folder names. Keep the original export private.

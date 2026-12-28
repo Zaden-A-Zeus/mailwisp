@@ -55,6 +55,47 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(result["mailwisp"]["correct"], 0)
         self.assertEqual(result["unseen_folder"], 2)
 
+    def test_equal_accuracy_can_hide_both_gains_and_losses(self):
+        rows = [
+            {"id": str(i), "subject": "Invoice due", "sender": "team@example.test", "folder": f}
+            for i, f in enumerate(["Project", "Project", "finance"])
+        ]
+        report = evaluate(iter(rows), 1)
+        self.assertEqual(report["bundled"], {"total": 2, "correct": 1, "accuracy": 0.5})
+        self.assertEqual(report["mailwisp"], report["bundled"])
+        self.assertEqual(
+            report["personalisation"],
+            {"helped": 1, "hurt": 1, "both_correct": 0, "both_wrong": 0},
+        )
+        self.assertEqual(sum(report["unseen_sender_personalisation"].values()), 0)
+
+    def test_new_sender_impact_uses_the_same_distinct_test_messages(self):
+        rows = [
+            {"id": "1", "subject": "Invoice due", "folder": "Project"},
+            {"id": "2", "subject": "Invoice due", "sender": "a@example.test", "folder": "Project"},
+            {"id": "2", "subject": "Invoice due", "sender": "a@example.test", "folder": "finance"},
+            {"id": "3", "subject": "Invoice due", "folder": "finance"},
+            {"id": "4", "sender": "b@example.test", "folder": "Project"},
+            {
+                "id": "5",
+                "subject": "Flight confirmation to Perth",
+                "sender": "c@example.test",
+                "folder": "travel",
+            },
+        ]
+        report = evaluate(rows, 1)
+        self.assertEqual(report["skipped_duplicates"], 1)
+        self.assertEqual(
+            report["personalisation"],
+            {"helped": 1, "hurt": 1, "both_correct": 1, "both_wrong": 1},
+        )
+        self.assertEqual(
+            report["unseen_sender_personalisation"],
+            {"helped": 1, "hurt": 0, "both_correct": 1, "both_wrong": 1},
+        )
+        self.assertEqual(report["unseen_senders"]["total"], 3)
+        self.assertEqual(report["no_suggestion"], 1)
+
     def test_fail_closed(self):
         for items, count in [
             ([], 1),

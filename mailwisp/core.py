@@ -72,6 +72,15 @@ class Sorter:
     def predict(self, subject="", body="", *, sender=""):
         """Return the best folder, review flag and score gap. No disk or network I/O."""
         scores, known = self.scores(subject, body)
+        return self._personalised(scores, known, subject, body, sender)
+
+    def predict_pair(self, subject="", body="", *, sender=""):
+        """Return (base prediction, profile prediction) using one text scoring pass."""
+        scores, known = self.scores(subject, body)
+        base = self._decision(dict(zip(self.labels, scores)), known, known > 0)
+        return base, self._personalised(scores, known, subject, body, sender)
+
+    def _personalised(self, scores, known, subject, body, sender):
         merged = self._initial(scores)
         hits = 0
         if self.profile.weights:
@@ -81,7 +90,10 @@ class Sorter:
                 legacy_weights=self.profile.weights,
             )
             hits = self.profile.apply(x, merged)
-        if not hits and (not known or self.profile.folders):
+        return self._decision(merged, known, hits > 0 or (known > 0 and not self.profile.folders))
+
+    def _decision(self, merged, known, has_evidence):
+        if not has_evidence:
             return {"folder": None, "review": True, "margin": 0.0}
         label, second = sorted(merged, key=merged.get, reverse=True)[:2]
         margin = merged[label] - merged[second]
